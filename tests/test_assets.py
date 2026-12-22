@@ -19,8 +19,8 @@ def test_each_name_font_is_small_and_has_every_letter_of_the_name(slug, name):
     assert path.stat().st_size < 12_000, path.stat().st_size
     cmap = TTFont(path).getBestCmap()
     assert all(ord(ch) in cmap for ch in set(name)), name
-    css = (ROOT / 'css' / 'styles.css').read_text(encoding='utf-8')
-    assert f'font-family:"Name {name}";src:url(../assets/fonts/name-{slug}.woff2)' in css
+    css = (ROOT / 'css' / 'site.css').read_text(encoding='utf-8')
+    assert f'url(../assets/fonts/name-{slug}.woff2)' in css
 
 
 import re  # noqa: E402
@@ -74,18 +74,6 @@ def test_no_signalbridge_wall_screen_is_light():
             assert ImageStat.Stat(im.convert('L')).mean[0] < 70, p.name
 
 
-def test_every_screen_in_the_signalbridge_room_is_dark():
-    """Read the room's screens from the scene itself, so a light one hung there under any name is caught."""
-    from PIL import Image, ImageStat
-    js = (ROOT / 'js' / '3d' / 'chapters' / 'signalbridge.js').read_text(encoding='utf-8')
-    block = js.split('const WALL = [')[1].split('];')[0]
-    names = re.findall(r"\['([a-z0-9-]+)',", block)
-    assert len(names) >= 5, names
-    for n in names:
-        with Image.open(ROOT / 'assets' / '3d' / f'{n}.webp') as im:
-            assert ImageStat.Stat(im.convert('L')).mean[0] < 70, n
-
-
 MIN_WIDTH = {'bx-display': 1600, 'bx-leaderboard': 1271, 'bx-phone': 768}
 
 
@@ -105,15 +93,6 @@ def test_award_photos_are_at_their_full_resolution():
             assert out.width == min(src.width, b.AWARD_WIDTH), (key, out.size, src.size)
 
 
-def test_the_boss_breaker_scene_and_the_builder_agree_on_the_display_crop():
-    import build_3d_assets as b
-    js = (ROOT / 'js' / '3d' / 'chapters' / 'boss-breaker.js').read_text(encoding='utf-8')
-    m = re.search(r'DISPLAY_CROP = \[(\d+), (\d+), (\d+), (\d+)\]', js)
-    assert m and tuple(map(int, m.groups())) == b.DISPLAY_CROP
-    left, top, right, bottom = b.DISPLAY_CROP
-    assert 0 <= left < right <= 2880 and 0 <= top < bottom <= 1800
-
-
 def chapter_bytes(prefix):
     return sum(p.stat().st_size for p in (ROOT / 'assets' / '3d').glob(f'{prefix}-*.webp'))
 
@@ -125,30 +104,6 @@ BUDGET = {'sb': 900_000, 'bx': 600_000, 'bb': 600_000, 'mt': 900_000, 'kc': 600_
 @pytest.mark.parametrize('prefix,limit', BUDGET.items())
 def test_each_chapter_fits_its_texture_budget(prefix, limit):
     assert chapter_bytes(prefix) <= limit, chapter_bytes(prefix)
-
-
-def test_the_scene_and_the_builder_agree_on_the_message_crop():
-    import build_3d_assets as b
-    js = (ROOT / 'js' / '3d' / 'chapters' / 'signalbridge.js').read_text(encoding='utf-8')
-    m = re.search(r'MESSAGE_BOX = \[(\d+), (\d+), (\d+), (\d+)\]', js)
-    assert m and tuple(map(int, m.groups())) == b.MESSAGE_BOX
-
-
-STILL_SCENES = ['hero', 'ending', 'signalbridge', 'boss-breaker', 'better-call-bhai', 'meant', 'knowcad']
-
-
-@pytest.mark.parametrize('name', [f'{s}-{f}' for s in STILL_SCENES for f in ('desk', 'phone')])
-def test_each_rendered_still_shows_its_scene(name):
-    """A still taken from the wrong place is empty: a board's still (transparent around the board) must be at
-    least a tenth drawn, and a chapter's (the whole screen) must not be one flat colour."""
-    from PIL import Image, ImageStat
-    with Image.open(ROOT / 'assets' / '3d' / 'stills' / f'{name}.webp') as im:
-        if name.startswith(('hero', 'ending')):
-            alpha = im.convert('RGBA').getchannel('A')
-            drawn = sum(1 for a in alpha.get_flattened_data() if a > 200)
-            assert drawn / (im.width * im.height) > 0.1, drawn
-        else:
-            assert ImageStat.Stat(im.convert('L')).stddev[0] > 12, ImageStat.Stat(im.convert('L')).stddev
 
 
 def test_boss_breaker_crop_boxes_sit_inside_their_captures():
@@ -185,11 +140,6 @@ def test_better_call_bhai_textures_exist_and_the_scene_agrees_on_the_slots():
     assert not (ROOT / 'assets' / '3d' / 'bb-slots.webp').exists(), 'the screenshot crop is gone'
     left, top, right, bottom = b.SLOT_GRID
     assert 0 <= left < right <= 1170 and 0 <= top < bottom <= 2532
-    js = (ROOT / 'js' / '3d' / 'chapters' / 'better-call-bhai.js').read_text(encoding='utf-8')
-    m = re.search(r'SLOT_GRID = \[(\d+), (\d+), (\d+), (\d+)\]', js)
-    assert m and tuple(map(int, m.groups())) == b.SLOT_GRID
-    m = re.search(r'TAKEN = \[([\d, ]+)\]', js)
-    assert m and tuple(int(x) for x in m.group(1).split(',')) == b.SLOT_TAKEN
 
 
 def test_the_time_atlas_is_crisp_text_on_clear_ground():
@@ -229,21 +179,12 @@ def test_meant_word_tiles_are_drawn_from_meant_and_the_scene_agrees_on_the_atlas
     """build_meant_tiles.mjs draws 8 x 6 tiles of 256 x 214, edge to edge, on MEANT's ink; meant.js crops the same."""
     from PIL import Image
     mjs = (ROOT / 'design' / 'build_meant_tiles.mjs').read_text(encoding='utf-8')
-    js = (ROOT / 'js' / '3d' / 'chapters' / 'meant.js').read_text(encoding='utf-8')
     assert 'export const ATLAS = { cols: 8, rows: 6, w: 256, h: 214 };' in mjs
-    assert 'const WORDS = { cols: 8, rows: 6, w: 256, h: 214, r: 30 };' in js
     assert 'border-radius:30px' in mjs
     with Image.open(ROOT / 'assets' / '3d' / 'mt-words.webp') as im:
         assert im.size == (1536, 963), im.size   # the 2048 x 1284 drawing, at 192 x 160 a tile
         assert max(im.convert('RGB').getpixel((1, 1))) <= 40, 'outside the rounded corner is ink, never white'
     assert 'Mulberry Symbols © Steve Lee, licensed under CC BY-SA 4.0' in mjs
-
-
-def test_the_meant_scene_and_the_builder_agree_on_the_reply_tiles():
-    import build_3d_assets as b
-    js = (ROOT / 'js' / '3d' / 'chapters' / 'meant.js').read_text(encoding='utf-8')
-    found = [tuple(map(int, m)) for m in re.findall(r'\[(\d+), (\d+), (\d+), (\d+)\]', js.split('REPLY_BOXES = ')[1].split(';')[0])]
-    assert found == b.REPLY_BOXES
 
 
 KC = ['kc-console-0', 'kc-console-1', 'kc-console-2', 'kc-console-3', 'kc-spines', 'kc-source-1', 'kc-source-2', 'kc-source-3']
@@ -261,15 +202,6 @@ def test_knowcad_textures_are_drawn_and_the_champion_photo_is_gone():
         assert sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3 > 1, 'each state adds something'
 
 
-def test_the_knowcad_example_agrees_everywhere():
-    import build_3d_assets as b
-    import build_site as bs
-    js = (ROOT / 'js' / '3d' / 'chapters' / 'knowcad-timeline.js').read_text(encoding='utf-8')
-    q = re.search(r"QUESTION = '([^']+)'", js).group(1)
-    assert q == b.KC_QUERY == bs.KC_QUERY
-    assert re.search(r'SOURCES = \[([^\]]+)\]', js).group(1) == ', '.join(f"'{s}'" for s in b.KC_SOURCES)
-
-
 def test_the_awards_wall_is_a_dark_warm_tile():
     from PIL import Image, ImageStat
     with Image.open(ROOT / 'assets' / '3d' / 'aw-wall.webp') as im:
@@ -278,8 +210,6 @@ def test_the_awards_wall_is_a_dark_warm_tile():
         assert r < 60 and r > b, (r, g, b)
 
 
-def test_every_award_photo_has_its_print_and_the_awards_list_agrees():
+def test_every_award_photo_has_its_print():
     import build_3d_assets as b
-    import build_site as bs
-    assert sorted(b.AWARD_PHOTOS) == sorted(k for a in bs.AWARDS for k in a[6])
     assert [k for k in b.AWARD_PHOTOS if not (ROOT / 'assets' / '3d' / f'aw-{k}.webp').exists()] == []

@@ -1,5 +1,5 @@
 """Stamp the stylesheet, script and tab-icon links in every page with a short hash of
-their contents: css/styles.css?v=1a2b3c4d.
+their contents: css/site.css?v=1a2b3c4d.
 
 GitHub Pages lets browsers keep CSS and JS for ten minutes. Without a stamp,
 a visitor who had the site open before a release gets the new page with the
@@ -14,7 +14,7 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ASSETS = ['css/styles.css', 'js/script.js', 'js/analytics.js', 'assets/favicon.svg']   # the tab icon too: browsers keep it long
+ASSETS = ['css/site.css', 'js/script.js', 'js/analytics.js', 'assets/favicon.svg']   # the tab icon too: browsers keep it long
 
 
 def stamps():
@@ -30,7 +30,7 @@ def main():
         text = page.read_text(encoding='utf-8')
         new = text
         for asset, h in hashes.items():
-            # matches css/styles.css and /css/styles.css, with or without an old stamp
+            # matches css/site.css and /css/site.css, with or without an old stamp
             new = re.sub(r'(["\'/])' + re.escape(asset) + r'(\?v=[0-9a-f]+)?(["\'])',
                          lambda m: m.group(1) + asset + '?v=' + h + m.group(3), new)
         if new != text:

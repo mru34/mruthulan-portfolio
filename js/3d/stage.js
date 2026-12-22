@@ -3,7 +3,6 @@
 // a spring still settling), so nothing moves by itself and a phone is not kept busy. The lights belong to
 // the world's rig (js/3d/world.js), which travels with the camera.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { worldPerPixel, rectToWorld } from '../lib/fit.js';
 
 export const FOV = 30;
@@ -26,53 +25,27 @@ export function compileQuietly(renderer, obj, camera, target = null) {
   });
 }
 
-// The studio light the scenes reflect: a room, rendered into a prefiltered environment map. Rendering it compiles
-// four shaders, and compiled the usual way (one after another, the page waiting) that held the page still for
-// a moment just as it opened, the moment a visitor starts to scroll. So they are compiled first in parallel,
-// off the page's own thread (KHR_parallel_shader_compile, compileQuietly), each for the state the map is
-// rendered in (its render target, no tone mapping), and the render itself then compiles nothing. This reaches
-// into three.js's PMREMGenerator (0.186, vendored): if those parts are not there, the map is simply rendered.
+// The studio light the scenes reflect: a room, already worked out (design/bake_env.mjs) and kept in a file. Made in the
+// browser it took about 2.5 s of a first visit, most of it compiling shaders that were never used again. If the file
+// cannot be read, it is made here after all.
 async function environment(renderer, scene) {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
   try {
-    if (pmrem._setSize && pmrem._allocateTargets) {
-      pmrem._setSize(256);
-      const rt = pmrem._allocateTargets();
-      // the roughness filter loops over a fixed 256 samples, and Windows' shader compiler (through ANGLE) writes
-      // that loop out 256 times, which alone takes most of a second; a bound it cannot know in advance keeps the
-      // loop a loop. The same 256 samples, the same map.
-      const ggx = pmrem._ggxMaterial;
-      const LOOP = 'for(uint i = 0u; i < uint(GGX_SAMPLES); i++)';
-      if (ggx && ggx.fragmentShader.includes(LOOP)) {
-        ggx.uniforms.samples = { value: 256 };
-        ggx.fragmentShader = ggx.fragmentShader
-          .replace('uniform sampler2D envMap;', 'uniform sampler2D envMap;\n\t\t\tuniform int samples;')
-          .replace(LOOP, 'for(uint i = 0u; i < uint(samples); i++)');
-        ggx.needsUpdate = true;
-      }
-      // compiled on the very objects the map is drawn with (three's own background box, its filter meshes with
-      // the blur and roughness materials), so the render finds every program ready: compiled on stand-ins, it
-      // compiled its own again as it drew, and waited for them (two waits of 70-80 ms as the page opened)
-      if (pmrem._backgroundBox === null) {
-        pmrem._backgroundBox = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ name: 'PMREM.Background', side: THREE.BackSide, depthWrite: false, depthTest: false }));
-      }
-      const flat = new THREE.OrthographicCamera(0, 1, 0, 1, 0, 1);
-      const lod = pmrem._lodMeshes[0];
-      const toneMapping = renderer.toneMapping;
-      renderer.toneMapping = THREE.NoToneMapping;
-      renderer.setRenderTarget(rt);
-      const cube = new THREE.PerspectiveCamera(90, 1, 0.1, 100);
-      const jobs = [compileQuietly(renderer, room, cube), compileQuietly(renderer, pmrem._backgroundBox, cube)];
-      for (const m of [pmrem._ggxMaterial, pmrem._blurMaterial]) { lod.material = m; jobs.push(compileQuietly(renderer, lod, flat)); }
-      renderer.setRenderTarget(null);
-      renderer.toneMapping = toneMapping;
-      await Promise.all(jobs);
-      rt.dispose();
-    }
-  } catch { /* the render below compiles what it needs */ }
-  scene.environment = pmrem.fromScene(room, 0.04).texture;
-  pmrem.dispose();
+    const res = await fetch('assets/3d/env.bin.gz');
+    const b = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const n = b.length / 4, w = Math.sqrt(n * 3 / 4), h = n / w, px = new Uint32Array(n);
+    if (!Number.isInteger(w) || !Number.isInteger(h)) throw new Error('not the light');
+    for (let i = 1; i < b.length; i++) b[i] += b[i - 1];
+    // RGB9_E5: three nine-bit numbers and one exponent, four bytes a point, which the graphics card reads as it is
+    for (let i = 0; i < n; i++) px[i] = ((b[i + 3 * n] << 27) | (b[i + 2 * n] << 19) | (b[i + n] << 10) | (b[i] << 1)) >>> 0;
+    const t = new THREE.DataTexture(px, w, h, THREE.RGBFormat, THREE.UnsignedInt5999Type, THREE.CubeUVReflectionMapping, THREE.ClampToEdgeWrapping, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearFilter);
+    t.colorSpace = THREE.LinearSRGBColorSpace; t.generateMipmaps = false; t.needsUpdate = true;
+    renderer.initTexture(t);
+    scene.environment = t;
+  } catch {
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js'), pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  }
 }
 
 export function createStage(canvas, { maxDpr = 2, ticker } = {}) {
