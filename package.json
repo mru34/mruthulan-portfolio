@@ -4,6 +4,7 @@
   "scripts": {
     "test": "node --test \"tests/js/*.test.js\"",
     "smoke": "node tests/browser/smoke.mjs",
+    "phone": "node tests/browser/phone.mjs",
     "perf": "node tests/browser/perf.mjs",
     "vendor:three": "esbuild node_modules/three/build/three.module.js --bundle --format=esm --minify --legal-comments=eof --outfile=js/vendor/three/three.module.min.js",
     "og": "node design/og.mjs"

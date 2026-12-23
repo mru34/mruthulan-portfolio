@@ -45,7 +45,7 @@ const deck = createDeck({ n: N, start, quiet, needs: (i) => names[i], video, vid
   // the flaps turn under a finger or the mouse as it passes over them; a tap ripples out from where it landed
   onTouch(e, kind) { opened(); if (deck.cur !== 0 || !board || typed.n) return; if (kind === 'up') board.hover(-1); else if (e.pointerType !== 'mouse' || kind === 'move') board.hover(tileAt(e)); deck.ticker.invalidate(); },
   onTap(e) { if (deck.cur === N) { last?.ripple(Math.max(0, last.pick(deck.st.camera, tileXY(e)))); deck.ticker.invalidate(); } else if (deck.cur === 0) { typed.clear(); board?.ripple(tileAt(e)); deck.ticker.invalidate(); } else if (small || e.clientX > innerWidth * 0.42) act(); } });
-const ndc = new Vector2(), tileXY = (e) => ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / deck.st.view.h) * 2), tileAt = (e) => board.pick(deck.st.camera, tileXY(e));
+const ndc = new Vector2(), tileXY = (e) => ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / deck.st.view.full) * 2), tileAt = (e) => board.pick(deck.st.camera, tileXY(e));
 // null: the sign is blank, waiting for you to arrive. The top row says hello, the bottom row says how.
 let said = '';
 const spell = (how) => {

@@ -340,7 +340,7 @@ export const award = async (which) => {
     const VH = 11.53, VW = halfW * 2.15, w = small ? VW * 1.2 : Math.min(VH * 1.03 * a, VW * wide), h = w / a, far = Math.abs(d), here = 1 - ease(clamp(far * 1.9 - 0.1));   // the view, at the photo's depth
     pic.material.opacity = here; pic.visible = here > 0.003; pic.scale.setScalar(w * (1 + d * 0.07));   // the photo settles in and the last one lets go, in place
     pic.position.set((small ? (0.5 - mid) * w : VW / 2 - w / 2 + 0.05) - px * 0.12, small ? VH / 2 - h / 2 - 0.6 : which === 'sb' ? 0.22 : (VH - h) * 0.12, -1.5);
-    const k = small ? k0 * 0.62 : k0, x = small ? -halfW + 1.45 : hx ? hx * halfW : halfW - w * 0.8 + 1.5, y = small ? VH / 2 - h - (which === 'sb' ? 1.35 : 0.35) : hy, g = ease(clamp(far * 2)); hold.visible = far < 0.5;
+    const k = small ? k0 * 0.62 : k0, x = small ? halfW - 1.3 : hx ? hx * halfW : halfW - w * 0.8 + 1.5, y = small ? VH / 2 - h - 0.35 : hy, g = ease(clamp(far * 2)); hold.visible = far < 0.5;
     // the headset is lowered in, the plaque spins like a coin, the glass cube tumbles
     if (which === 'sb') put(hold, x, y + (d > 0 ? g * 11 : -g * 10), 2, 0.08 - py * 0.25 + d * 0.8, tilt + px * 0.6 + yaw * 2 + s * Math.PI * 2, d * 0.7, k);
     else if (which === 'mt') put(hold, x, y - g * 8, 2, 0.08 - py * 0.25, tilt + px * 0.6 + yaw * 2 + s * Math.PI * 2 - d * 12, 0, k);
@@ -358,8 +358,9 @@ export async function prizes() {
 export function seat(it, d, v, view) {
   const { small, halfW, px, py, yaw } = view, far = Math.abs(d), E = Math.sign(d) * clamp((far - 0.03) / 0.49) ** 1.5;
   it.g.visible = far < 0.52; if (!it.g.visible) return;
-  it.g.scale.setScalar(small ? halfW * 1.78 / 9.4 : Math.min(1, halfW / 8.6));
-  it.g.position.set(small ? 0 : halfW * (it.x + 0.02), small ? 2.45 : 0, 0);
+  // on a phone it has the room between the menu and the words: as wide as the screen, but no taller than that
+  it.g.scale.setScalar(small ? Math.min(halfW * 1.78 / 9.4, 0.52) : Math.min(1, halfW / 8.6));
+  it.g.position.set(small ? 0 : halfW * (it.x + 0.02), small ? 2.3 : 0, 0);
   it.g.rotation.set(-py * 0.05, it.turn + px * 0.13 + yaw, 0);
   it.tick(it.s, { ...view, d, q: v, E });
 }

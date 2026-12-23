@@ -116,20 +116,21 @@ export const FAINT = 0.0015;
 export function createDeck({ n: N, lightAt, place, onStop, onWords, onTap, onTouch, onPast, video, videoFrom = -9, videoUntil = 1.6, videoLight, start = 0, quiet = false, needs = () => null }) {
   const c = getCore(), { st, ticker } = c, gone = new AbortController(), sig = { signal: gone.signal };
   const stageEl = $('.stage'), track = $('.track'), lights = [...$('.amb').children], says = $$('.say'), dusk = $('.dusk'), rides = $$('.ride').map((el) => [el, +el.dataset.i]), tap = $('.tap');
-  let vh = 1, x = start, p = start, v = 0, cur = -1, warm = -1, rise = 0, riseV = 0, riseTo = 0, px = c.px, py = c.py, on = 0, yaw = 0, yawV = 0, drag = null;
+  let vh = 1, full = 1, x = start, p = start, v = 0, cur = -1, warm = -1, rise = 0, riseV = 0, riseTo = 0, px = c.px, py = c.py, on = 0, yaw = 0, yawV = 0, drag = null;
   const items = [];
   // While the wheel or a finger moves, the scene follows it without a break. When it stops, the scene carries on to the
   // next stop that way: the stage is pinned, so moving the scrollbar there is not seen, only the glide is.
-  let endAt = 0, gliding = false, lastY = scrollY, way = 1, rest = 0, held = false, g1 = start;
+  let endAt = 0, gliding = false, lastY = scrollY, turn = scrollY, way = 1, rest = 0, held = false, g1 = start;
   const goal = () => { if (still.matches) return Math.round(x); const i = Math.floor(x), f = x - i; return i + f + (f * f * (3 - 2 * f) - f) * 0.7; };
   const land = () => { if (held || gone.signal.aborted) return; const r = Math.round(x), n = Math.abs(x - r) < 0.05 ? r : way > 0 ? Math.ceil(x) : Math.floor(x); if (Math.abs(x - n) > 1e-3) to(n); };
-  const read = () => { const y = scrollY; if (y !== lastY) way = y > lastY ? 1 : -1; lastY = y; x = clamp(y / (vh * STEP), 0, N); clearTimeout(rest); rest = setTimeout(land, 250); ticker.invalidate(); };
-  const size = () => { vh = stageEl.offsetHeight; tall(); read(); };
+  // which way somebody is going only changes once they have really turned back: a thumb rolls back a little as it lifts
+  const read = () => { const y = scrollY; if ((y - turn) * way > 0) turn = y; else if (Math.abs(y - turn) > Math.max(24, vh * 0.05)) { way = -way; turn = y; } lastY = y; x = clamp(y / (vh * STEP), 0, open); clearTimeout(rest); rest = setTimeout(land, 250); ticker.invalidate(); };
+  const size = () => { vh = stageEl.offsetHeight; full = Math.max(vh, $('.amb').offsetHeight); tall(); read(); };
   // The page is only as long as what is ready: it grows as the objects are made. Somebody who scrolls faster than that is
   // carried on as soon as the next one is here, and is never kept longer than four seconds.
   let open = start, target = null, pushed = 0, late = 0;
   const ok = (i) => { const n = needs(i); return !n || made.has(n) || lost.has(n); };
-  const tall = () => { track.style.height = `${vh * (1 + open * STEP)}px`; };
+  const tall = () => { track.style.height = `${full + vh * open * STEP}px`; };   // full: the last stop has to be within reach when a phone's address bar is away
   const onward = (n) => { open = Math.min(N, n); tall(); clearTimeout(late); late = 0; const go = pushed && performance.now() - pushed < 4500; pushed = 0; root.classList.remove('filling'); if (go) to(Math.min(open, Math.round(x) + 1)); };
   const grow = () => { if (gone.signal.aborted) return; let n = open; while (n < N && ok(start) && ok(n + 1)) n++; if (n > open) onward(n); };
   const push = () => { if (open >= N || x < open - 0.02) return; pushed = performance.now(); root.classList.add('filling'); late ||= setTimeout(() => { if (!gone.signal.aborted) { onward(open + 1); grow(); } }, 4000); };
@@ -140,7 +141,7 @@ export function createDeck({ n: N, lightAt, place, onStop, onWords, onTap, onTou
   function words() {
     lights.forEach((el, i) => show(el, lightAt(i, p), warm >= 0 && lightAt(i, warm) > 0));
     says.forEach((el, i) => { const d = i - p, o = clamp(1 - Math.abs(d) * 2.3); show(el, o, i === warm); if (o || i === warm) set(el, 'transform', `translate3d(0,${o ? clamp(d, -1, 1) * 110 : 30.4}px,0)`); });   // 30.4: words between two rows of the screen are drawn another way, which also has to be set up once
-    for (const [el, i] of rides) { const at = i - p, d = Math.sign(at) * Math.min(1, Math.abs(at) * 1.9) ** 1.25, o = Math.abs(d) < 0.98; const ahead = i === warm && !o; show(el, +o, ahead); if (o || ahead) set(el, 'transform', `translate3d(0,${(ahead ? 0 : d) * vh * 1.02}px,0)`); }
+    for (const [el, i] of rides) { const at = i - p, d = Math.sign(at) * Math.min(1, Math.abs(at) * 1.9) ** 1.25, o = Math.abs(d) < 0.98; const ahead = i === warm && !o; show(el, +o, ahead); if (o || ahead) set(el, 'transform', `translate3d(0,${(ahead ? 0 : d) * full * 1.02}px,0)`); }
     if (dusk) show(dusk, clamp(p - N + 1)); onWords?.(p, show, warm >= 0);
     const n = Math.round(p);
     if (n !== cur) { cur = n; says.forEach((s, i) => { s.inert = i !== n; s.classList.toggle('now', i === n); }); onStop(n); }
