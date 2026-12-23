@@ -20,7 +20,7 @@ async function open(path = 'index.html', { view = DESK, js = true, reduced = fal
   if (before) await p.evaluateOnNewDocument(before);
   if (block) { await p.setRequestInterception(true); p.on('request', (r) => { if (!block.test(r.url())) r.continue(); }); }   // never answered
   await p.goto(U + path, { waitUntil: 'domcontentloaded' });
-  if (ready) await p.evaluate(async () => { while (!window.__ready) await new Promise((r) => setTimeout(r, 20)); await __ready; });
+  if (ready) await Promise.race([p.evaluate(async () => { while (!window.__ready) await new Promise((r) => setTimeout(r, 20)); await __ready; }), w(25000).then(() => { throw new Error(`${path} never finished loading`); })]);
   p.at = (i, ms = 1300) => p.evaluate((i) => scrollTo(0, i * __m.vh * __m.STEP), i).then(() => w(ms));
   p.state = () => p.evaluate(() => ({ page: location.pathname.split('/').pop().replace(/\.html$/, '') || 'index', stop: __m.cur, title: document.title, same: window.__same, canvases: document.querySelectorAll('#three').length, ghosts: document.querySelectorAll('.ghost').length, over: document.documentElement.scrollWidth - innerWidth }));
   p.done = async () => { const bad = p.bad; await ctx.close(); return bad; };
@@ -35,10 +35,14 @@ const tests = {
     await p.at(3); await step('home to MEANT', see, 'meant', 0);
     await step('back', js(() => history.back()), 'index', 3);
     await step('forward', js(() => history.forward()), 'meant', 0);
-    await step('All work goes back to the same project', () => p.click('[data-work]'), 'index', 3);
+    await step('Back goes to the same project', () => p.click('.back'), 'index', 3); ok('no Back at home', await p.$eval('.back', (e) => e.hidden));
     await p.at(6); await step('home to Boss Breaker', see, 'boss-breaker', 0);
     await p.at(await p.evaluate(() => document.querySelectorAll('.say').length - 1)); await step('next project', () => p.click('.next a'), 'cue-slides', 0);
-    await p.at(7).catch(() => {}); await step('Contact, from a project', js(() => [...document.querySelectorAll('.bar a')].at(-1).click()), 'index', 10);
+    const end = () => p.evaluate(() => scrollTo(0, 1e6)).then(() => w(2400)), roll = async (n, d) => { for (let i = 0; i < n; i++) { await p.mouse.wheel({ deltaY: d }); await w(16); } };
+    await end(); await p.mouse.move(700, 400); await step('scrolling on opens the next project, once', () => roll(8, 60), 'signalbridge', 0);
+    await end(); await step('so does the down arrow', () => p.keyboard.press('ArrowDown'), 'meant', 0); await step('Escape goes back', () => p.keyboard.press('Escape'), 'index', 3);
+    await p.at(1); await step('home to Cue', see, 'cue-slides', 0);
+    await p.at(7).catch(() => {}); await step('Contact, from a project', js(() => document.querySelector('.bar a[href$="#contact"]').click()), 'index', 10);
     await p.at(7); await step('an award to its project', see, 'signalbridge', 0);
     await step('project to About', about, 'about', 0);
     await p.at(3); await step('About to Better Call Bhai', see, 'better-call-bhai', 0);
@@ -48,7 +52,7 @@ const tests = {
     const want = [['index.html#awards', 7], ['index.html#contact', 10], ['index.html#knowcad', 5], ['index.html#work-mt', 3], ['index.html#experience', 1], ['meant.html#press', 6], ['meant.html#credits', 5], ['about.html', 0]];
     await Promise.all(want.slice(0, 4).map(go)); await Promise.all(want.slice(4).map(go));
     async function go([path, stop]) { const p = await open(path); await w(1500); const r = await p.state(), seen = await p.evaluate(() => { const el = document.querySelector('.say.now'); return getComputedStyle(el).opacity > 0.9 && __m.items[__m.cur]?.g.visible !== false; }); ok(path, r.stop === stop && seen, JSON.stringify({ ...r, seen })); await p.done(); }
-    const p = await open('better-call-bhai.html'); await p.click('[data-work]'); await w(3500); const r = await p.state();
+    const p = await open('better-call-bhai.html'); await p.click('.back'); await w(3500); const r = await p.state();
     ok('straight to a project, then home', r.page === 'index' && r.stop === 4 && await p.evaluate(() => __m.items[4]?.g.visible), JSON.stringify(r));
     await p.reload(); await p.evaluate(async () => { while (!window.__ready) await new Promise((r) => setTimeout(r, 20)); await __ready; }); ok('reload stays there', (await p.state()).stop === 4); await p.done();
   },
@@ -72,6 +76,14 @@ const tests = {
       ok(`${path} scrolls early`, early && t < 8000 && (await p.state()).stop >= 1, `${early} ${t}`);
       ok(`${path} finishes by itself`, await p.evaluate(() => Promise.race([__ready.then(() => window.__whole && __m.open === document.querySelectorAll('.say').length - 1), new Promise((r) => setTimeout(r, 11000, false))]))); await p.done(); }
   },
+  async 'the opening'(ok) {   // the name falls into place, then the 3D board stands there instead; nothing else is on the first screen
+    let p = await open('index.html', { ready: false }); ok('the letters start as flaps', await p.evaluate(() => document.querySelectorAll('.flaps s').length === 44));
+    await p.waitForFunction(() => window.__m?.items[0] && !document.querySelector('.flaps'), { timeout: 15000 }); await w(300);
+    ok('the 3D board takes over', await p.evaluate(() => __board() === 'MRUTHULAN / SENTHIL NATHAN' && __m.items[0].g.visible && !/opening|falling/.test(document.documentElement.className)));
+    ok('and nothing else is there', await p.evaluate(() => __m.items.every((it, i) => !i || !it || !it.g.visible) && [...document.querySelectorAll('.amb>*')].slice(1).every((e) => getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).opacity < 0.01))); await p.done();
+    p = await open('index.html', { ready: false }); await p.waitForFunction(() => window.__m?.open > 0, { timeout: 15000 }); await p.keyboard.press('ArrowDown'); await w(1500); ok('scrolling does not wait for it', (await p.state()).stop === 1 && !await p.$('.flaps')); await p.done();
+    p = await open('index.html#awards', { ready: false }); await w(3000); ok('it is not played further down', !await p.$('.flaps') && await p.evaluate(() => !document.documentElement.classList.contains('opening'))); await p.done();
+  },
   async 'the name board'(ok) {
     const p = await open(); await p.keyboard.type('HELLO'); await w(900); ok('typing spells', (await p.evaluate(() => __board())).includes('HELLO'));
     await w(4000); ok('it turns back into the name', (await p.evaluate(() => __board())).includes('MRUTHULAN')); await p.keyboard.press('ArrowDown'); await w(1200); ok('arrow keys move on', (await p.state()).stop === 1); await p.done();
@@ -82,7 +94,8 @@ const tests = {
     await w(600); let a = await pic(); await swipe(60, 250, 340, 270, async () => ok('a swipe turns the letters', a !== await pic())); ok('and does not scroll', await p.evaluate(() => scrollY) === 0);
     await w(2200); const t = await (await p.$('.typeit')).boundingBox(); await T.tap(t.x + t.width / 2, t.y + t.height / 2); await w(200); await p.keyboard.type('hey'); await w(900); ok('tap, then type', (await p.evaluate(() => __board())).includes('HEY')); await w(4000);
     await swipe(200, 640, 200, 180); await w(1200); ok('swiping up moves on', (await p.state()).stop >= 1);
-    await p.at(2); const y = () => p.evaluate(() => __m.items[2].g.rotation.y), y0 = await y(); let y1; await swipe(80, 330, 330, 330, async () => { await w(60); y1 = await y(); }); ok('a drag turns the 3D', Math.abs(y1 - y0) > 0.3); 
+    await p.at(2); const y = () => p.evaluate(() => __m.items[2].g.rotation.y), y0 = await y(); let y1; await swipe(80, 330, 330, 330, async () => { await w(60); y1 = await y(); }); ok('a drag turns the 3D', Math.abs(y1 - y0) > 0.3);
+    await p.evaluate(() => __go('meant.html')); await w(1500); await p.evaluate(() => scrollTo(0, 1e6)); await w(2400); await swipe(200, 640, 200, 300); await w(1700); const s = await p.state(); ok('swiping on opens the next project', s.page === 'better-call-bhai' && s.stop === 0, JSON.stringify(s)); 
     ok('no errors', !(await p.done()).length, p.bad.join());
   },
   async 'everything fits'(ok) {
@@ -107,7 +120,7 @@ const tests = {
     const p = await open(), google = () => p.asked.some((u) => /googletagmanager|google-analytics/.test(u)); await p.at(1); ok('asks, and has loaded nothing yet', Boolean(await p.$('.analytics-banner')) && !google());
     if (!LIVE) { await p.click('.analytics-deny'); await w(300); ok('No means no', !google() && !await p.$('.analytics-banner')); } await p.done();
   },
-  async 'plain pages'(ok) { for (const [path, h] of [['privacy.html', 'A simple choice'], ['404.html', 'This page went missing']]) { const p = await open(path, { ready: false }); await w(500); ok(path, (await p.$eval('h1', (e) => e.textContent)).startsWith(h) && !(p.bad.length), p.bad.join()); await p.click('.bar a'); await w(1500); ok(`${path} leads home`, await p.evaluate(() => document.title === 'Mruthulan Senthil Nathan')); await p.done(); } },
+  async 'plain pages'(ok) { for (const [path, h] of [['privacy.html', 'A simple choice'], ['404.html', 'This page went missing']]) { const p = await open(path, { ready: false }); await w(500); ok(path, (await p.$eval('h1', (e) => e.textContent)).startsWith(h) && !(p.bad.length), p.bad.join()); await p.click('.bar .me'); await w(1500); ok(`${path} leads home`, await p.evaluate(() => document.title === 'Mruthulan Senthil Nathan')); await p.done(); } },
 };
 const todo = Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)); const t0 = Date.now();
 // two scenarios at a time

@@ -17,5 +17,5 @@ const at = (i) => p.evaluate((i) => scrollTo(0, i * __m.vh * __m.STEP), i).then(
 await time('wheel down the homepage', wheel(50)); await at(3);
 await time('home to MEANT', press('.say.now a.go')); await time('back', () => p.evaluate(() => history.back()));
 await time('to About', press('.bar a[href$="about.html"]')); await time('wheel down About', wheel(24)); await at(3);
-await time('About to Better Call Bhai', press('.say.now a.go')); await time('all work', press('[data-work]')); await time('to Contact', press('.bar a[href$="#contact"]'));
+await time('About to Better Call Bhai', press('.say.now a.go')); await time('back', press('.back')); await time('to Contact', press('.bar a[href$="#contact"]'));
 await b.close();

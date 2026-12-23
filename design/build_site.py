@@ -110,6 +110,20 @@ STARTUP_MODULES = ['js/site/start.js', 'js/site/app.js']
 STATIC_IMPORT = re.compile(r"""(?:^|[;\s}])(?:import|export)\s*(?:[^'"()]*?\sfrom\s*)?['"]([^'"]+)['"]""")
 
 
+def early_pictures(page):
+    """The 3D's pictures, asked for from the page's first line rather than once the scripts have run (js/3d/textures.js
+    picks them up). The homepage asks for all of them, any other page for its own."""
+    source = (ROOT / 'js/site/objects.js').read_text(encoding='utf-8')
+    named = re.findall(r"'([a-z]+[0-9]*-?[a-z0-9-]*)'", source) + [f'cue60-{i}' for i in range(5)] + [f'bx-card-{i}' for i in (1, 3, 4, 5)]
+    paths = [f'assets/{d}/{n}.webp' for n in dict.fromkeys(named) for d in ('3d', 'site') if (ROOT / f'assets/{d}/{n}.webp').exists()]
+    own = {'cue': ('cue60',), 'signalbridge': ('sb-',), 'meant': ('mt-',), 'bhai': ('bb-',), 'knowcad': ('kc-',), 'boss': ('bx-',), 'about': ('me', 'booth', 'bb-', 'cue60')}.get(
+        next((q['id'] for q in PROJECTS if page == f"{q['slug']}.html"), page.removesuffix('.html')))
+    first = lambda p: not p.split('/')[-1].startswith('cue60')
+    paths = sorted((p for p in paths if own is None or p.split('/')[-1].startswith(own)), key=first)
+    return ('\n  <script>if(!document.documentElement.classList.contains("plain")){window.__got={};for(const u of ' + json.dumps(paths, separators=(',', ':'))
+            + '){(__got[u]=fetch(u,{priority:"low"}).then(r=>{if(!r.ok)throw Error(u);return r.blob()}).then(b=>createImageBitmap(b,{imageOrientation:"flipY",premultiplyAlpha:"none"}))).catch(()=>{})}}</script>')
+
+
 def startup_modules(imap):
     """The startup modules and every module they import statically, as their hashed URLs."""
     import posixpath
@@ -154,6 +168,7 @@ def head(title, desc, path, og_title=None, og_desc=None, ld=None, noindex=False,
         mods = (f'\n  <script>{CAN_3D}</script>'
                 f'\n  <script type="importmap">{json.dumps({"imports": imap}, separators=(",", ":"))}</script>{preload}'
                 '\n  <link rel="preload" href="assets/3d/env.bin.gz" as="fetch" crossorigin>'
+                + early_pictures(path) +
                 f'\n  <script type="module" src="{imap["./js/site/start.js"]}"></script>')
     st = f' style="{html_style}"' if html_style else ''
     return f"""<!doctype html>
@@ -181,10 +196,13 @@ def head(title, desc, path, og_title=None, og_desc=None, ld=None, noindex=False,
 </head>"""
 
 
-def header(prefix='', project=None):
-    work = 'All work' if project else 'Work'
+ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>'
+
+
+def header(prefix='', project=None, back=False):
+    away = f'index.html#{project}' if project else 'index.html'
     return f"""<a class="skip" href="#main">Skip to content</a>
-<header class="bar"><a href="{prefix}index.html">Mruthulan</a><nav aria-label="Main"><a href="{prefix}index.html#{project or 'cue'}" data-work>{work}</a><a href="{prefix}index.html#awards">Awards</a><a href="{prefix}about.html">About</a><a href="{prefix}index.html#contact">Contact</a></nav></header>"""
+<header class="bar"><div><a class="back" href="{prefix}{away}"{'' if project or back else ' hidden'}>{ARROW}<span>Back</span></a><a class="me" href="{prefix}index.html">Mruthulan</a></div><nav aria-label="Main"><a href="{prefix}index.html#{project or 'cue'}" data-work>Work</a><a href="{prefix}index.html#awards">Awards</a><a href="{prefix}about.html">About</a><a href="{prefix}index.html#contact">Contact</a><a class="cv" href="{prefix}{RESUME}" target="_blank" rel="noopener" data-event="resume_click">Résumé</a></nav></header>"""
 
 
 # Cue's film, for the slides on its screen. Loaded by js/site/app.js, never for the plain page.
@@ -255,11 +273,11 @@ def build_llms():
 
 # ------------------------------------------------------------------ pages
 
-def stage_page(head_html, body, project=None):
+def stage_page(head_html, body, project=None, back=False):
     cls = ' class="pg"' if project else ''
     return f"""{head_html}
 <body{cls}>
-{header(project=project)}
+{header(project=project, back=back)}
 <main id="main">{body}</main>
 {VIDEO}
 </body>
@@ -291,13 +309,13 @@ def build_project(p):
 def build_about():
     return stage_page(head('About — Mruthulan',
                            'Mruthulan Senthil Nathan: co-founder of Cue Slides and IT student at Singapore Polytechnic, looking for a year-long software engineering internship in 2027/28.',
-                           'about.html', ld=person_ld('about.html'), live=True), markup()['about'])
+                           'about.html', ld=person_ld('about.html'), live=True), markup()['about'], back=True)
 
 
 def build_privacy():
     return f"""{head('Privacy & analytics — Mruthulan', 'How analytics works on Mruthulan’s portfolio and how to change your choice.', 'privacy.html')}
 <body>
-{header()}
+{header(back=True)}
 <main id="main">
     <div class="text">
       <h1>A simple choice about analytics.</h1>
@@ -331,7 +349,7 @@ def build_404():
     links = ''.join(f'<a class="go alt" href="/{p["slug"]}.html">{e(p["name"])}</a>' for p in PROJECTS[:3])
     return f"""{head('Page not found — Mruthulan', 'This page does not exist.', '404.html', noindex=True, prefix='/')}
 <body>
-{header('/')}
+{header('/', back=True)}
 <main id="main">
     <div class="text">
       <h1>This page went missing.</h1>

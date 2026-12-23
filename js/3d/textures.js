@@ -13,12 +13,16 @@ export const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r(
 // One picture decodes at a time, a frame apart: decoded all at once, a room's pictures arrived in one frame
 // together and that frame stalled.
 let decoding = Promise.resolve();
+// before the page is in use there is no frame to spoil: they are all unpacked at once (engine.js sets this once it moves)
+export const oneByOne = { on: false };
 export function loadTexture(url) {
   if (typeof createImageBitmap === 'function') {
-    const blob = fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); });
-    // in the order they arrive, so one slow picture never holds up the others
-    const bitmap = blob.then((b) => {
-      const mine = decoding.then(() => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
+    // the first page asked for its pictures in its <head> (design/build_site.py, early_pictures); the rest in the order they
+    // arrive, so one slow picture never holds up the others
+    const open = (b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
+    const bitmap = globalThis.__got?.[url] || fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); }).then((b) => {
+      if (!oneByOne.on) return open(b);
+      const mine = decoding.then(() => open(b));
       decoding = mine.then(nextFrame, () => {});
       return mine;
     });

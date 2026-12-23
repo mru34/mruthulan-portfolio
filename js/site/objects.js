@@ -7,13 +7,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { makePhone, makeTablet, makeLaptop } from '../3d/devices.js';
 import { loadTexture, screenGeometry, roundedRect, card } from '../3d/textures.js';
 
-export const loaded = [];   // every picture, so the engine can hand them all to the graphics card before they are needed
+export const loaded = [];   // the pictures asked for later on, by nothing in particular; an object's own are in its job.pics (engine.js)
 // Pictures download at once, all together; what is made from them waits for its turn (engine.js), so the page is never
 // busy with several objects in one go. The turn belongs to whichever object was being asked for when its picture was.
 export const making = { job: null };
 export const myTurn = () => making.job?.turn;
 const inTurn = (p) => { const job = making.job; if (!job) return p; job.loads++; const end = () => { job.loads--; }; p.then(end, end); return p.then(async (t) => { await job.turn; return t; }); };
-const keep = (t) => { loaded.push(t); return t; }, T = (n) => inTurn(loadTexture(`assets/3d/${n}.webp`)).then(keep), M = (n) => inTurn(loadTexture(`assets/site/${n}.webp`)).then(keep);
+const keep = (p) => { const list = making.job?.pics || loaded; return inTurn(p).then((t) => { list.push(t); return t; }); }, T = (n) => keep(loadTexture(`assets/3d/${n}.webp`)), M = (n) => keep(loadTexture(`assets/site/${n}.webp`));
 const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n)), ease = (t) => t * t * (3 - 2 * t);
 const std = (o) => new THREE.MeshStandardMaterial(o), lit = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
 const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
@@ -23,6 +23,8 @@ const wrap = (...o) => { const g = new THREE.Group(); if (o.length) g.add(...o);
 const K = (L, q) => { const n = L.length - 1, i = Math.min(Math.floor(clamp(q, 0, n)), Math.max(0, n - 1)), f = ease(clamp(q - i)), a = L[i], b = L[i + 1] || a; return a.map((v, k) => v + (b[k] - v) * f); };
 const go = (o, k, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => put(o, k[0] + x, k[1] + y, k[2] + z, k[3] + rx, k[4] + ry, k[5] + rz, Math.max(0.001, k[6]));
 const near = (q, i) => ease(clamp(1 - Math.abs(q - i)));
+// two things that swap places take turns, so that they never pass through each other: between scene i and the next, one goes first and the other after it
+const soon = (q, i) => (q > i && q < i + 1 ? i + clamp((q - i) * 1.8) : q), late = (q, i) => (q > i && q < i + 1 ? i + clamp((q - i) * 1.8 - 0.8) : q);
 // a soft light behind a card, in the project's colour: this is what says "look here"
 function halo(w, h, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * (h + 1.4) / (w + 1.4)); const g = c.getContext('2d'), u = 256 / (w + 1.4), p = 0.7 * u;
@@ -77,15 +79,16 @@ export async function cue(video) {
   const at0 = [-0.35, 0.35, 0.8, 0, 0, 0, 1];
   const A = [at0, [-0.75, 1.75, 1.6, 0, 0.12, 0.05, 0.74], [0, 1.25, -0.6, -0.12, 0, 0, 0.94], [0.45, 0.95, 1.1, 0, -0.06, 0, 0.92], [-0.7, 0.3, 2.2, 0, 0.5, 0, 0.92]];
   const B = [[[0.4, 1.2, -0.9, 0, 0, 0, 1], [1.0, -0.85, 0.7, 0, -0.16, -0.06, 0.72], [0.9, 2.3, -3.4, -0.12, 0, 0, 0.86], [1.5, 2.2, -3, 0, -0.06, 0, 0.8], [0.9, 0.55, -0.7, 0, 0.5, 0, 0.92]],
-    [[1.15, 2.05, -2.6, 0, 0, 0, 1], [-1.35, -2.75, 1.2, 0, 0.2, 0.04, 0.6], [1.6, 3.1, -6, -0.12, 0, 0, 0.8], [2.2, 3.1, -6, 0, -0.06, 0, 0.7], [2.5, 0.8, -3.6, 0, 0.5, 0, 0.92]]];
+    [[1.15, 2.05, -2.6, 0, 0, 0, 1], [-1.5, -2.75, -0.7, 0, 0.1, 0.04, 0.7], [1.6, 3.1, -6, -0.12, 0, 0, 0.8], [2.2, 3.1, -6, 0, -0.06, 0, 0.7], [2.5, 0.8, -3.6, 0, 0.5, 0, 0.92]]];
   return { g: wrap(main, ...back, old, bars, dot), turn: -0.3, x: 0.4, n: 3, rest: 0, tick(s, { q: v = 0, E = 0 }) {
     poster.visible = video.readyState < 2;
     // in: dealt out of a deck far away. out: each slide is flicked past you, one after the other
     const f = 0.6 + s * 0.3, t = video.currentTime, inn = Math.max(0, E), out = Math.max(0, -E), talk = near(v, 2), deal = near(v, 1), re = clamp(v - 2), fl = (i) => ease(clamp(out * 1.7 - i * 0.3));
     const now = CUT.filter((c) => t >= c).length; back.forEach((b, i) => { b.children[1].material.map = stills[(now + i + 1) % 5]; });   // always the next two decks, never the one that is playing
-    go(main, K(A, v), fl(0) * 9, fl(0) * 5, fl(0) * 9 - inn * 26, 0, (v > 2 && v < 3 ? ease(re) * Math.PI * 2 : 0) - fl(0) * 1.4, inn * 1.2);
+    go(main, K(A, v), fl(0) * 16, fl(0) * 9, fl(0) * 9 - inn * 26 + (v > 2 && v < 3 ? Math.sin(Math.PI * re) * 1.6 : 0), 0, (v > 2 && v < 3 ? ease(re) * Math.PI * 2 : 0) - fl(0) * 1.4, inn * 1.2);
+    main.scale.multiplyScalar(Math.max(0.001, 1 - inn ** 4));
     shine.glow(0.5 * near(v, 3) * (v <= 3 ? 1 : 0.4) + 0.25 * deal);
-    back.forEach((b, i) => { const k = K(B[i], v), o = fl(i + 1), g = v < 1 ? (f - 0.6) * (1 - v) * (i + 1) : 0; go(b, k, g * 0.75 + o * 9, g * 0.85 + o * 5, -g * 1.7 + o * 9 - inn * (30 + i * 6), 0, -o * 1.4, inn * (1.9 + i * 0.8)); b.children[1].material.color.setScalar(Math.min(1, (i ? 0.26 : 0.48) + deal * 0.8 + near(v, 4) * 0.3)); });
+    back.forEach((b, i) => { const k = K(B[i], v), o = fl(i + 1), g = v < 1 ? (f - 0.6) * (1 - v) * (i + 1) : 0; go(b, k, g * 0.75 + o * (15 - i * 4), g * 0.85 + o * (8 - i * 2), -g * 1.7 + o * (9 - i * 2.5) - inn * (30 + i * 6), 0, -o * 1.4, inn * (1.9 + i * 0.8)); b.scale.multiplyScalar(Math.max(0.001, 1 - inn ** 4)); b.children[1].material.color.setScalar(Math.min(1, (i ? 0.26 : 0.48) + deal * 0.8 + near(v, 4) * 0.3)); });
     // the old deck lies in front, grey and flat; the new one turns out of it
     const o3 = near(v, 3); old.visible = o3 > 0.01; put(old, -1.75, -2.1 - (1 - o3) * 3, 3.1, -0.1, 0.3, 0.05, 0.5 * Math.max(0.01, o3));
     const quiet = (1 - deal) * (1 - o3) * (1 - inn) * (1 - clamp(out * 2)), big = 1 + talk * 0.75, y0 = -2.75 + talk * 0.35;
@@ -108,15 +111,15 @@ export async function signalbridge() {
   const on = new THREE.Color(0x7dfff0), off = new THREE.Color(0x3d9c92), col = new THREE.Color();
   const note = card(2.7, 0.87, msg, msg), q1 = card(3.1, 0.615, ask, ask);
   const glowN = halo(2.7, 0.87, 0x35f0dc), glowQ = halo(3.1, 0.615, 0x35f0dc); note.add(glowN); q1.add(glowQ);
-  const PH = [[-2.75, -1, 2.2, 0, 0.34, 0, 2.5], [0.75, -0.35, 2.6, 0, 0.2, 0, 3.35], [-1.75, 0.35, 1.2, 0, 0.42, 0, 2.7], [-3.5, 0.3, -1.6, 0, 0.6, 0, 2.1], [-2.5, 0.85, 1.4, 0, 0.3, 0.05, 2.1]];
+  const PH = [[-2.75, -1, 2.2, 0, 0.34, 0, 2.5], [0.75, -0.35, 2.6, 0, 0.2, 0, 3.35], [-1.75, 0.35, 1.2, 0, 0.42, 0, 2.7], [-4.6, 1.3, -3.6, 0, 0.5, 0, 2.5], [-2.5, 0.85, 1.4, 0, 0.3, 0.05, 2.1]];
   const LP = [[1.35, -2.2, -0.4, 0.12, -0.12, 0, 1.75], [3.6, -3.2, -6, 0.12, -0.6, 0, 1.6], [2.2, -1.2, -2.6, 0.12, -0.3, 0, 1.6], [0.35, -2.75, 1.1, 0.12, 0.06, 0, 2.45], [1.5, -3.0, 0.6, 0.16, -0.3, 0, 1.6]];
   const NT = [[0, 0, 0, 0, 0, 0, 0], [-1.85, 1.75, 4.4, 0, 0.16, -0.05, 1.32], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [1.4, 2.7, 1.8, 0, 0.1, -0.05, 1.15]];
   const free = [0, 1, 0, 0, 1];   // in these scenes the message floats on its own instead of riding the bridge
   return { g: wrap(ph.group, lap.group, beads, note, q1), turn: -0.22, x: 0.42, n: 3, rest: 1, tick(s, { q: v = 0, E = 0 }) {
     // in and out: the two sides start apart and meet, then part again; the laptop opens as it arrives
     const inn = Math.max(0, E), out = Math.max(0, -E), a = ease(clamp(s)), t = ease(clamp(s - 1));
-    go(ph.group, K(PH, v), -inn * 5, -inn * 11 + out * 12, 0, 0, inn * 2.2 - out * 1.5);
-    go(lap.group, K(LP, v), inn * 13 + out * 11, -out * 3, -out * 4, 0, -out * 0.8);
+    go(ph.group, K(PH, v > 3 ? late(v, 3) : soon(v, 2)), -inn * 5, -inn * 11 + out * 12, 0, 0, inn * 2.2 - out * 1.5);
+    go(lap.group, K(LP, v > 3 ? soon(v, 3) : late(v, 2)), inn * 13 + out * 11, -out * 3, -out * 4, 0, -out * 0.8);
     lap.setOpen(clamp(1 - inn * 1.5) * (1 - 0.92 * near(v, 1)) * (v > 2 && v < 3 ? 1 - 0.5 * Math.sin(Math.PI * (v - 2)) : 1));
     const P = ph.group.position, L = lap.group.position, ps = ph.group.scale.x, ls = lap.group.scale.x, hop = 2.9 * (1 - out);
     curve.v0.set(P.x, P.y + 0.84 * ps, P.z); curve.v3.set(L.x, L.y + 2.17 * ls, L.z + 0.8); curve.v1.set(P.x + 0.35, curve.v0.y + hop, P.z - 0.3); curve.v2.set(L.x - 0.15, curve.v3.y + hop * 0.86, L.z + 1.4);
@@ -136,13 +139,11 @@ export async function signalbridge() {
 /* MEANT: the word board as a real set of keys. Press one and the other person's screen says it */
 export async function meant() {
   const [words, ...say] = await Promise.all(['mt-words', 'mt-partner-wait', 'mt-partner-1', 'mt-partner-2', 'mt-partner-3', 'mt-partner-4'].map(T));
-  // the board's real colour groups, a little quieter than on the tablet itself
-  { const c = document.createElement('canvas'); c.width = words.image.width; c.height = words.image.height; const g = c.getContext('2d'); g.filter = 'saturate(.58) brightness(1.04)'; g.drawImage(words.image, 0, 0); words.image = c; words.needsUpdate = true; }
   const C = 8, R = 6, W = 0.86, H = 0.72;
   const keys = blocks(C * R, W - 0.07, H - 0.07, 0.36, 0.07, { map: words, cols: C, rows: R, inset: 0.05, fw: W - 0.12, fh: H - 0.12 });
-  const cv = document.createElement('canvas'); cv.width = words.image.width; cv.height = words.image.height; const g2 = cv.getContext('2d', { willReadFrequently: true }); g2.drawImage(words.image, 0, 0);
-  const cw = cv.width / C, chh = cv.height / R, own = [], tint = new THREE.Color();
-  for (let i = 0; i < C * R; i++) { const [r, g, b] = g2.getImageData((i % C + 0.14) * cw, cv.height - (Math.floor(i / C) + 0.5) * chh, 1, 1).data; own[i] = new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace); keys.body.setColorAt(i, own[i]); }
+  // each key's body is the colour of its picture, read off assets/3d/mt-words.webp
+  const own = 'e5c766 e5c766 e5c766 e5c766 e5c766 e5c766 e5c766 e5c766 699f7a 699f7a 699f7a 699f7a 699f7a 699f7a 699f7a 699f7a 699f7a 699f7a 699f7a 699f7a d79a9a 699f7a 699f7a 699f7a 699f7a d79a9a d7c8e9 c7b5dd c7b5dd 699f7a a2d3cc edd6bb e4b587 e4b587 e4b587 e4b587 e4b587 e4b587 e4b587 e4b587 699f7a 699f7a 699f7a e0abaf e0abaf e0abaf aed1e8 e4b587'.split(' ').map((h) => new THREE.Color(`#${h}`)), tint = new THREE.Color();
+  own.forEach((c, i) => keys.body.setColorAt(i, c));
   const tab = makeTablet({ screen: say[0], after: say[1], shadow: false }), show = screens(tab, say);
   put(tab.group, 0.75, 2.05, -1.1, 0, -0.06, 0, 1.95);
   put(keys.g, -0.2, -1.75, 1.1, -0.62, 0, 0, 1);
@@ -191,7 +192,7 @@ export async function bhai() {
   const taken = new Set([1, 4, 5, 9, 14]), CH = 10, N = 20;
   const pills = blocks(N, 1.3, 0.5, 0.16, 0.075, { map: times, cols: 4, rows: 5, fw: 1.3, fh: 0.52, body: { roughness: 0.3, metalness: 0.3 } });
   for (let i = 0; i < N; i++) pills.body.setColorAt(i, new THREE.Color(i === CH ? 0xf0bf3f : taken.has(i) ? 0x15130e : 0x3a3222));
-  const gold2 = halo(1.3, 0.5, 0xffc83a), held = new THREE.Matrix4(), p0 = V(0, 0, 0), p1 = V(0, 0, 0), q0 = new THREE.Quaternion(), qa = new THREE.Quaternion(), s0 = V(1, 1, 1);
+  const gold2 = halo(1.3, 0.5, 0xffc83a), held = new THREE.Matrix4(), p0 = V(0, 0, 0), p1 = V(0, 0, 0), p2 = V(0, 0, 0), back = new THREE.Matrix4(), q0 = new THREE.Quaternion(), qa = new THREE.Quaternion(), s0 = V(1, 1, 1);
   put(ph.group, -2.65, -0.35, 2.1, 0, 0.3, 0.03, 2.75);
   const PL = [[1.15, 0, -0.4, 0, 0, -0.1, 1], [3.3, 0.7, -4.2, 0, 0, -0.22, 1], [1.4, 0.3, -4.6, 0, 0, -0.04, 1.25], [2.5, 0.2, -1.6, 0, 0, -0.16, 0.95], [1.0, 0, -0.2, 0, 0, -0.42, 0.98], [0.9, -0.5, 1.7, 0, 0, -0.1, 1.3]];
   const PN = [[-2.65, -0.35, 2.1, 0, 0.3, 0.03, 2.75], [0.05, -0.1, 2.9, 0, 0.16, 0, 3.75], [-4.3, -1.6, -1.2, 0, 0.7, 0.1, 2.2], [-0.95, -0.1, 2.4, 0, 0.24, 0, 3.45], [-3.0, -0.5, 1.8, 0, 0.42, 0.06, 2.4], [-3.6, -1.6, -2.4, 0, 0.6, 0.1, 2.1]];
@@ -199,13 +200,13 @@ export async function bhai() {
     // in: the pole screws itself down from above and the times wind on. out: they unwind, and it spins back up
     const inn = Math.max(0, E), out = Math.max(0, -E), away = inn + out, grid = near(v, 2), won = near(v, 3), wide = near(v, 4), book = ease(clamp(s - 2));
     show(s); drum.rotation.y = -E * 9 + s * 1.3 + v * 2.6 + px * 0.6;
-    go(pole, K(PL, v), 0, away * 13, 0); go(ph.group, K(PN, v), -inn * 3 - out * 2, -away * 12, 0, 0, inn * 1.6 - out * 1.2, 0); pole.updateMatrix();
+    go(pole, K(PL, v), 0, away * 13, 0); go(ph.group, K(PN, v > 2 ? late(v, 2) : soon(v, 1)), -inn * 3 - out * 2, -away * 12, 0, 0, inn * 1.6 - out * 1.2, 0); pole.updateMatrix(); back.copy(pole.matrix).invert();
     for (let i = 0; i < N; i++) {
-      const me = i === CH, a = (i - CH) * 0.62 + (2 - s) * 0.9 * (1 - grid) + E * 7 + v * 0.5 * (1 - grid) + px * 0.35 + 0.2, r = 1.95 + (me ? 0.45 * ease(clamp(s - 1)) : 0) + away * 7 + wide * 0.8 - near(v, 1) * 0.5;
-      held.multiplyMatrices(pole.matrix, pose(Math.sin(a) * r, 2.35 - i * 0.247, Math.cos(a) * r, 0, a, 0, me ? 1 + 0.3 * ease(clamp(s - 1)) : 1)); held.decompose(p0, q0, s0);
+      const me = i === CH, a = (i - CH) * 0.62 + (2 - s) * 0.9 * (1 - grid) + E * 7 + v * 0.5 * (1 - grid) + px * 0.35 + 0.2, r = 1.95 + (me ? 0.45 * ease(clamp(s - 1)) : 0) + away * 7 + wide * 0.8 - near(v, 1) * 0.5, high = 2.35 - i * 0.247, laps = Math.round(((i - CH) * 0.62 + 0.8) / (Math.PI * 2)) * Math.PI * 2;
+      held.multiplyMatrices(pole.matrix, pose(Math.sin(a) * r, high, Math.cos(a) * r, 0, a, 0, me ? 1 + 0.3 * ease(clamp(s - 1)) : 1)); held.decompose(p0, q0, s0);
       // step two: the times leave the pole and line up as a day you can read; step three: only yours is left
       const col = i % 4, row = Math.floor(i / 4), lag = ease(clamp(grid * 1.5 - (col + row) * 0.07)); p1.set(-1.95 + col * 1.5, 1.75 - row * 0.86, 2.6 + (me ? 0.5 + book * 0.5 : 0)); qa.identity();
-      p0.lerp(p1, lag); q0.slerp(qa, lag); let size = s0.x + ((me ? 1.12 + book * 0.14 : 1.04) - s0.x) * lag;
+      if (lag) { p2.copy(p1).applyMatrix4(back); const a0 = a - laps, w = a0 + (Math.atan2(p2.x, p2.z) - a0) * lag, d = r + (Math.hypot(p2.x, p2.z) - r) * lag; p0.set(Math.sin(w) * d, high + (p2.y - high) * lag, Math.cos(w) * d).applyMatrix4(pole.matrix); } q0.slerp(qa, lag); let size = s0.x + ((me ? 1.12 + book * 0.14 : 1.04) - s0.x) * lag;
       if (me) { p1.set(1.55, 1.15, 4.3); p0.lerp(p1, won); q0.slerp(qa.setFromEuler(e.set(0, 0.1, -0.05)), won); size += (1.95 - size) * won; } else size *= 1 - won;
       pills.set(i, held.compose(p0, q0, s0.setScalar(Math.max(0.001, size))));
       if (me) { gold2.position.copy(p0); gold2.position.z -= 0.1; gold2.quaternion.copy(q0); gold2.scale.setScalar(Math.max(0.001, size)); }
@@ -232,16 +233,16 @@ export async function knowcad() {
   const glow = halo(2.3, 2.96, 0xa28fff); hit.add(glow); glow.position.z = -0.05;
   const WH = [[1.3, 0, -0.9, 0.12, -0.1, 0, 1], [2.9, 2.6, -6.5, 0.12, -0.3, 0, 1], [0.35, -0.2, 0.4, 0.05, 0.3, 0, 1.42], [2.7, -0.9, -4.6, 0.12, -0.3, 0, 1.05], [1.15, -1.5, -0.6, 0.1, 1.15, 0, 1.45]];
   const TA = [[-1.15, -1.75, 2.3, -0.1, 0.12, 0, 1.75], [0.05, -0.1, 2.6, -0.04, 0.14, 0, 2.75], [-3.4, -4.1, 0.6, -0.3, 0.4, 0.1, 1.3], [-1.75, -2.5, 3.3, -0.14, 0.2, 0.03, 1.35], [-1.7, -2.2, 3.1, -0.1, 0.24, 0, 1.45]];
-  const HT = [[1.75, 1.45, 1.9, -0.05, -0.1, -0.05, 1], [2.4, 1.2, -4, 0, 0, 0, 0.4], [0.4, 1.6, 1, -0.4, 0.3, 0, 0.6], [0.75, 0.75, 3.0, -0.02, 0.06, -0.03, 1.62], [0.9, 1.5, 1.6, -0.05, -0.12, 0.05, 0]];
+  const HT = [[1.75, 1.45, 1.9, -0.05, -0.1, -0.05, 1], [2.0, 1.5, 2.4, 0, 0, 0, 0.5], [0.5, 1.4, 4.6, -0.2, 0.2, 0, 0.5], [0.75, 0.75, 3.0, -0.02, 0.06, -0.03, 1.62], [0.9, 1.5, 1.6, -0.05, -0.12, 0.05, 0]];
   return { g: wrap(wheel, hit, tab.group), turn: -0.23, x: 0.42, n: 4, rest: 3, tick(s, { q: v = 0, E = 0, py = 0 }) {
     // in: the wheel rolls on from the right, pages flicking. out: it rolls away into the distance
     const inn = Math.max(0, E), out = Math.max(0, -E), fan = near(v, 4), run = v < 2 ? ease(clamp(v - 1)) : 1, one = near(v, 3), front = v < 1 ? 1 - ease(v) : v < 2 ? 0 : ease(clamp(v - 2));
-    show(s); go(wheel, K(WH, v), inn * 15 + out * 5, out * 2, -out * 34, 0, 0, 0); go(tab.group, K(TA, v), -inn * 2, -inn * 10 - out * 9, 0, -out * 0.8, inn * 1.2);
+    show(s); go(wheel, K(WH, late(v, 1)), inn * 15 + out * 5, out * 2, -out * 34, 0, 0, 0); wheel.scale.multiplyScalar(Math.max(0.001, 1 - out ** 3)); go(tab.group, K(TA, soon(v, 1)), -inn * 2, -inn * 10 - out * 9, 0, -out * 0.8, inn * 1.2);
     const turn = ease(clamp(s / 3)) * Math.PI * 3 + run * Math.PI * 4 + E * 9 + py * 0.25;
     // step two riffles through the whole manual; at the end the pages open out like a fan
     for (let i = 0; i < N; i++) { const u = i / N, round = u * Math.PI * 2 + turn, open = -1.25 + u * 2.5; pages.setMatrixAt(i, pose(0, 0, 0, round + (open - (round % (Math.PI * 2))) * fan)); }
     pages.instanceMatrix.needsUpdate = true;
-    const u = ease(clamp(s - 2)) * clamp(1 - inn * 3) * clamp(1 - out * 2) * front; hit.visible = u > 0.01; const k = K(HT, v); put(hit, k[0], k[1] - (1 - u) * 0.95, k[2] - (1 - u) * 1.5, k[3], k[4], k[5], Math.max(0.001, k[6] * (0.4 + u * 0.6))); glow.glow(one * 0.75 * u);
+    const u = ease(clamp(s - 2)) * clamp(1 - inn * 9) * clamp(1 - out * 2) * front; hit.visible = u > 0.01; const k = K(HT, soon(v, 3)); put(hit, k[0], k[1] - (1 - u) * 0.95, k[2] + (1 - u) * 0.5, k[3], k[4], k[5], Math.max(0.001, k[6] * (0.4 + u * 0.6) * clamp(u * 5))); glow.glow(one * 0.75 * u);
   } };
 }
 
@@ -265,10 +266,10 @@ export async function boss() {
     go(beast, K(BE, v), f > 0.35 && f < 0.6 ? Math.sin(f * 90) * 0.06 : 0);
     if (key !== was) {
       was = key;
-      at0.forEach((o, i) => { const dn = out * out * (9 + o.r * 5); cubes.setMatrixAt(i, m4.compose(at.set(o.x * (1 + out * 0.9) + Math.cos(o.a) * o.r * b, o.y + Math.sin(o.a) * o.r * b - dn, o.z * b + (o.d - 0.7) * apart * 1.7), q.setFromEuler(e.set(o.t * (b + out * 1.5), o.t * (b + out), 0)), sc.set(u * 0.96, u * 0.96, u * o.d * 2 * (1 - apart * 0.5)).multiplyScalar(1 - inn * 0.4))); });
+      at0.forEach((o, i) => { const dn = out * out * (9 + o.r * 5); cubes.setMatrixAt(i, m4.compose(at.set(o.x * (1 + out * 0.9) + Math.cos(o.a) * o.r * b, o.y + Math.sin(o.a) * o.r * b - dn, o.z * b + (o.d - 0.7) * apart * 1.7), q.setFromEuler(e.set(o.t * (b + out * 1.5), o.t * (b + out), 0)), sc.set(u * 0.96, u * 0.96, u * o.d * 2 * (1 - apart * 0.5)).multiplyScalar(Math.max(0.001, 1 - inn ** 3)))); });
       cubes.instanceMatrix.needsUpdate = true;
     }
-    const left = HP * (1 - (k + clamp((f - 0.35) * 4)) * 0.29), hurt = f > 0.35 ? 1 - (f - 0.35) / 0.65 : 0, show = Math.max(0.001, (1 - hand) * (1 - apart) * (1 - clamp(inn * 2 + out * 2)));
+    const left = HP * (1 - (k + clamp((f - 0.35) * 4)) * 0.29), hurt = f > 0.35 ? 1 - (f - 0.35) / 0.65 : 0, show = Math.max(0.001, (1 - hand) * (1 - apart) * (1 - clamp(inn * 6 + out * 2)));
     for (let i = 0; i < HP; i++) { bar.setColorAt(i, i < left ? red : i < left + 4.1 && hurt > 0.02 ? flash.copy(gone).lerp(white, hurt) : gone); bar.setMatrixAt(i, pose(1.0 + (i - (HP - 1) / 2) * 0.35 * (1 + duel * 0.15), 3.45 + duel * 0.35, duel, 0, 0, 0, show * (1 + duel * 0.15))); }
     bar.instanceColor.needsUpdate = bar.instanceMatrix.needsUpdate = true;
     glow.glow(hand * 0.8);
@@ -278,9 +279,10 @@ export async function boss() {
       const to = (w, X, Y, Z, RY, RZ, Q) => { x += (X - x) * w; y += (Y - y) * w; z += (Z - z) * w; ry += (RY - ry) * w; rz += (RZ - rz) * w; size += (Q - size) * w; };
       const n0 = i - 1.5, w = v * 1.5 + i * Math.PI / 2;
       to(hand, n0 * 1.75 + 0.1, -0.35 - n0 * n0 * 0.22 + (i ? 0 : 0.55), 3.2 + (i ? -i * 0.1 : 0.7), 0.05, -n0 * 0.13, i ? 1 : 1.16);     // a hand of cards, the first one lifted
-      to(gang, Math.cos(w) * 3.5 + 0.4, Math.sin(w * 2) * 0.7 - 1.2, Math.sin(w) * 2.9 + 0.6, -Math.cos(w) * 0.7, 0, 0.72);              // everyone's card, all round one boss
+      const wx = (x - 0.4) / 3.5, wz = (z - 0.6) / 2.9, w0 = Math.atan2(wz, wx), r0 = Math.hypot(wx, wz), wa = w0 + (w - (i > 1 ? Math.PI * 2 : 0) - w0) * gang, wr = Math.max(0.95, r0 + (1 - r0) * gang) + apart * 0.6;
+      to(gang, x, Math.sin(w * 2) * 0.7 - 1.2, z, -Math.cos(w) * 0.7, 0, 0.72); if (gang) { const g = clamp(gang * 5); x += (Math.cos(wa) * wr * 3.5 + 0.4 - x) * g; z += (Math.sin(wa) * wr * 2.9 + 0.6 - z) * g; }              // everyone's card, all round one boss
       m.visible = fly < 0.98 && apart < 0.98;
-      put(m, x - inn * (8 + i * 2), y - inn * 5 - out * 10 - apart * 7, z, 0, ry + inn * 3, rz, Math.max(0.001, size));
+      put(m, x - inn * (8 + i * 2), y - inn * 5 - out * 17 - clamp(apart * 2.4) * 9, z, 0, ry + inn * 3, rz, Math.max(0.001, size));
     });
   } };
 }
@@ -338,7 +340,7 @@ export const award = async (which) => {
     const VH = 11.53, VW = halfW * 2.15, w = small ? VW * 1.2 : Math.min(VH * 1.03 * a, VW * wide), h = w / a, far = Math.abs(d), here = 1 - ease(clamp(far * 1.9 - 0.1));   // the view, at the photo's depth
     pic.material.opacity = here; pic.visible = here > 0.003; pic.scale.setScalar(w * (1 + d * 0.07));   // the photo settles in and the last one lets go, in place
     pic.position.set((small ? (0.5 - mid) * w : VW / 2 - w / 2 + 0.05) - px * 0.12, small ? VH / 2 - h / 2 - 0.6 : which === 'sb' ? 0.22 : (VH - h) * 0.12, -1.5);
-    const k = small ? k0 * 0.62 : k0, x = small ? -halfW + 1.45 : hx ? hx * halfW : halfW - w * 0.8 + 1.5, y = small ? VH / 2 - h - (which === 'sb' ? 1.35 : 0.35) : hy, g = ease(clamp(far * 1.5));
+    const k = small ? k0 * 0.62 : k0, x = small ? -halfW + 1.45 : hx ? hx * halfW : halfW - w * 0.8 + 1.5, y = small ? VH / 2 - h - (which === 'sb' ? 1.35 : 0.35) : hy, g = ease(clamp(far * 2)); hold.visible = far < 0.5;
     // the headset is lowered in, the plaque spins like a coin, the glass cube tumbles
     if (which === 'sb') put(hold, x, y + (d > 0 ? g * 11 : -g * 10), 2, 0.08 - py * 0.25 + d * 0.8, tilt + px * 0.6 + yaw * 2 + s * Math.PI * 2, d * 0.7, k);
     else if (which === 'mt') put(hold, x, y - g * 8, 2, 0.08 - py * 0.25, tilt + px * 0.6 + yaw * 2 + s * Math.PI * 2 - d * 12, 0, k);
@@ -352,10 +354,10 @@ export async function prizes() {
     three.forEach((o, i) => { const [x, y, k, t, fx, fy] = AT[i], e = Math.abs(E), late = e * (1 + i * 0.25); put(o, x + fx * late * (i ? 1 : -1), y + fy * late, i * 0.4, 0.1 - py * 0.2 + E * 1.2, t + px * 0.5 + s * Math.PI * 2 + E * 3, i === 2 ? E : 0, k); });
   } };
 }
-// Puts a project's object on the stage: where it stands and how big. How it comes, goes and moves in between is its own.
+// Puts a project's object on the stage: where it stands and how big. It has left by the time the next one comes, so two never share the stage. How it comes, goes and moves in between is its own.
 export function seat(it, d, v, view) {
-  const { small, halfW, px, py, yaw } = view, far = Math.abs(d), E = Math.sign(d) * clamp((far - 0.03) / 0.65) ** 1.5;
-  it.g.visible = far < 0.68; if (!it.g.visible) return;
+  const { small, halfW, px, py, yaw } = view, far = Math.abs(d), E = Math.sign(d) * clamp((far - 0.03) / 0.49) ** 1.5;
+  it.g.visible = far < 0.52; if (!it.g.visible) return;
   it.g.scale.setScalar(small ? halfW * 1.78 / 9.4 : Math.min(1, halfW / 8.6));
   it.g.position.set(small ? 0 : halfW * (it.x + 0.02), small ? 2.45 : 0, 0);
   it.g.rotation.set(-py * 0.05, it.turn + px * 0.13 + yaw, 0);
