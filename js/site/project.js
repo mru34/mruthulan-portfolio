@@ -18,7 +18,7 @@ const away = (p) => runs.map(([a, b]) => (p < a ? a - p : p > b ? b - p : 0)).re
 const sceneAt = (p) => { const [a, b] = runs.reduce((m, r) => { const far = ([u, w]) => Math.max(u - p, p - w, 0); return far(r) < far(m) ? r : m; }), x = clamp(p, a, b), i = Math.min(Math.floor(x), Math.max(a, b - 1)), f = x - i, s0 = stops[i].scene || 0, s1 = stops[Math.min(b, i + 1)].scene || 0; return s0 + (s1 - s0) * f; };
 const lightI = [...$('.amb').children].map((el) => (el.dataset.i ? +el.dataset.i : -1));
 let own = null;
-const deck = createDeck({ n: N, start: Math.min(start, N), quiet, video, videoLight: isCue ? $('.amb canvas') : null, videoUntil: runs[0][1] + 0.6,
+const deck = createDeck({ n: N, start: Math.min(start, N), quiet, needs: (i) => (stops[i].obj ? me.make : stops[i].item ? `award-${stops[i].item}` : null), video, videoLight: isCue ? $('.amb canvas') : null, videoUntil: runs[0][1] + 0.6,
   lightAt: (i, p) => (lightI[i] < 0 ? 1 : clamp(1 - Math.abs(lightI[i] - p)) ** 0.8),
   onStop(n) {
     marks.forEach((m, i) => m.toggleAttribute('aria-current', n >= tabs[i].from && n <= tabs[i].to));
@@ -42,10 +42,10 @@ document.addEventListener('click', (e) => {
 }, { signal: deck.signal });
 deck.begin(stops.map((s, i) => (i ? s.item && `award-${s.item}` : me.make))); own = deck.items[0] ?? null;
 const ready = (async () => {
-  await Promise.all([deck.st.envReady, document.fonts.load('800 150px Archivo'), document.fonts.load('700 50px Atk')]);
+  const rest = stops.map((s, i) => s.item && (() => deck.add(i, `award-${s.item}`, () => O.award(s.item))));
   own = await deck.add(0, me.make, () => O[me.make]($('#film')));
   if (stops[deck.cur].obj) poke(deck, own, stops[deck.cur].state ?? own.rest);
-  await Promise.all([...stops.map((s, i) => s.item && deck.add(i, `award-${s.item}`, () => O.award(s.item))), ...pics.map((m) => m.decode().catch(() => {}))]);
+  await Promise.all([...rest.map((add) => add && add()), ...pics.map((m) => m.decode().catch(() => {}))]);
   return true;
 })();
 return { deck, ready, me, next, atStart: () => deck.cur === 0, atEnd: () => deck.cur === N, leave() { deck.close(); } };

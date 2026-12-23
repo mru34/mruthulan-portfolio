@@ -20,7 +20,7 @@ export function homeMain() {
 ${P.map((p) => `<section class="say f-${p.id}" id="${p.id}"><div>${plain(...PIC[p.id])}<h2 class="nm" aria-label="${p.title}">${p.name}</h2><p>${p.line}</p><p class="r">${p.fact}</p><div class="row"><a class="go" href="${p.slug}.html" data-event="case_open" data-project="${p.id}">See project</a><button class="go alt" data-act>${p.act}</button></div></div></section>`).join('\n')}
 ${A.map((a, i) => `<section class="say f-award"${i ? '' : ' id="awards"'}><div>${plain(...PHOTO[a.k])}<h2>${a.t}</h2><p class="r">${a.e}</p><p>${a.l}</p><div class="row"><a class="go" href="${P.find((p) => p.id === a.to).slug}.html">See the project</a></div></div></section>`).join('\n')}
 <section class="say hero bye" id="contact"><div><h2 class="sr">Say hello</h2><div class="row">${ways.map(([i, t, , a]) => iconLink(i, t, a)).join('')}</div><p>mruthulansenthilnathan@gmail.com</p><p class="hint">I’m looking for a year-long software internship in 2027/28.</p><p class="hint foot"><a href="privacy.html">Privacy</a> <a href="meant.html#credits">Credits</a></p></div></section>
-<div class="idx">${P.map((p, i) => `<button data-to="${i + 1}">${p.title}</button>`).join('')}<button data-to="${L + 1}">Awards</button><button data-to="${N}">Contact</button></div></div></div>`;
+<div class="idx" style="opacity:0">${P.map((p, i) => `<button data-to="${i + 1}">${p.title}</button>`).join('')}<button data-to="${L + 1}">Awards</button><button data-to="${N}">Contact</button></div></div></div>`;
 }
 
 const row = (b, alt0) => `<div class="row">${b.map(([t, a], i) => (/^https?:/.test(a) ? link(t, a, i || alt0) : `<button class="go${i ? ' alt' : ''}" data-do="${a}">${t}</button>`)).join('')}</div>`;
@@ -57,7 +57,7 @@ const STOPS = [
   { tab: 'The barbershop', c: ['#a98530', '#574010', '#171003'], html: `<h2>The barbershop was random</h2><p>I noticed they still take bookings over WhatsApp, so I was like, might as well help them out. The owner wrote back: <em class="hl">“Really respect the initiative you took to build this.”</em></p><p>That’s why I like building for real people. It’s something that helps them.</p><div class="row"><a class="go" href="better-call-bhai.html">See Better Call Bhai</a></div>` },
   { tab: 'Now', html: `<h2>So yeah, turns out I do like it</h2><p>Now I’m a <em class="hl">co-founder of Cue Slides</em>, and I study IT at Singapore Polytechnic, 2025 to 2028. Outside of that, I play sports with my friends once in a while.</p><div class="row">${iconLink('gmail', 'Email me', GMAIL)}${iconLink('linkedin', 'LinkedIn', 'https://www.linkedin.com/in/mruthulan/')}${iconLink('github', 'GitHub', 'https://github.com/mru34')}${iconLink('resume', 'Résumé (PDF)', RESUME)}</div>` },
 ];
-export const aboutStops = STOPS.length;
+export const aboutStops = STOPS.length, aboutWords = STOPS.map((s) => s.html);
 export const aboutMain = () => `<div class="track"><div class="stage"><div class="amb">${STOPS.map((s, i) => (s.c ? `<div${i === 3 ? ' class="k-bhai"' : ''} style="background:radial-gradient(75% 85% at 72% 46%,${s.c[0]},${s.c[1]} 45%,${s.c[2]})"><i></i></div>` : '<canvas width="5" height="3"></canvas>')).join('')}</div>
 <div class="shade"></div>${CANVAS}<button class="tap" tabindex="-1" aria-hidden="true"></button>
 ${STOPS.map((s, i) => `<div class="say f-about${i ? '' : ' now'}"><div>${s.html}</div></div>`).join('')}

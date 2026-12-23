@@ -65,8 +65,12 @@ const tests = {
       ok(`${title}: no errors`, !(await p.done()).length, p.bad.join());
     }
   },
-  async 'loading'(ok) {   // it must finish by itself: the 12-second limit is only for a download that hangs
-    for (const path of ['index.html', 'meant.html', 'about.html']) { const p = await open(path), r = await p.evaluate(() => [Boolean(window.__whole), Math.round(performance.now())]); ok(`${path} finishes loading by itself`, r[0] && r[1] < 11000, r.join()); await p.done(); }
+  async 'loading'(ok) {   // the page can be scrolled long before everything is here, and the rest finishes by itself
+    for (const path of ['index.html', 'meant.html', 'about.html']) {
+      const p = await open(path, { ready: false }), t = await p.evaluate(async () => { while (!(window.__m?.open > 0)) await new Promise((r) => setTimeout(r, 20)); return Math.round(performance.now()); });
+      const early = await p.evaluate(() => !window.__whole); await p.mouse.move(700, 300); await p.mouse.wheel({ deltaY: 300 }); await w(1500);
+      ok(`${path} scrolls early`, early && t < 8000 && (await p.state()).stop >= 1, `${early} ${t}`);
+      ok(`${path} finishes by itself`, await p.evaluate(() => Promise.race([__ready.then(() => window.__whole && __m.open === document.querySelectorAll('.say').length - 1), new Promise((r) => setTimeout(r, 11000, false))]))); await p.done(); }
   },
   async 'the name board'(ok) {
     const p = await open(); await p.keyboard.type('HELLO'); await w(900); ok('typing spells', (await p.evaluate(() => __board())).includes('HELLO'));
@@ -87,7 +91,7 @@ const tests = {
       const p = await open(pages[0], { view: { width, height, isMobile: small, hasTouch: small } });
       for (const path of pages) { if (path !== pages[0]) { await p.evaluate((path) => __go(path), path); await w(300); }
         // each stop's words, where they rest: under the bar, above the bottom menu, inside the sides
-        out.push(...await p.evaluate(() => { const bad = [], foot = document.querySelector('.idx'), end = getComputedStyle(foot).display === 'none' ? innerHeight : foot.getBoundingClientRect().top; [...document.querySelectorAll('.say')].filter((s) => !s.closest('[aria-hidden]')).forEach((s, i) => { __m.set(i); const r = [...s.querySelectorAll('h1,h2,p,a,button,li,blockquote')].filter((e) => e.offsetWidth > 2).map((e) => e.getBoundingClientRect()), top = Math.min(...r.map((x) => x.top)), bottom = Math.max(...r.map((x) => x.bottom)), side = Math.max(...r.map((x) => x.right)); if (top < 60 || bottom > end + 1 || side > innerWidth) bad.push(`${location.pathname.slice(1)} stop ${i}: ${Math.round(top)} to ${Math.round(bottom)} of ${Math.round(end)}, right ${Math.round(side)}`); }); return bad; })); }
+        out.push(...await p.evaluate(() => { const bad = [], foot = document.querySelector('.idx'), end = getComputedStyle(foot).display === 'none' ? innerHeight : foot.getBoundingClientRect().top; [...document.querySelectorAll('.say')].filter((s) => !s.closest('[aria-hidden]')).forEach((s, i) => { __m.set(i); const r = [...s.querySelectorAll('h1,h2,p,a,button,li,blockquote,.nm')].filter((e) => e.offsetWidth > 2).map((e) => e.getBoundingClientRect()), top = Math.min(...r.map((x) => x.top)), bottom = Math.max(...r.map((x) => x.bottom)), side = Math.max(...r.map((x) => x.right)); if (top < 60 || bottom > end + 1 || side > innerWidth) bad.push(`${location.pathname.slice(1)} stop ${i}: ${Math.round(top)} to ${Math.round(bottom)} of ${Math.round(end)}, right ${Math.round(side)}`); }); return bad; })); }
       ok(`${width} x ${height}`, !out.length, out.join(' | ')); await p.done(); }));
   },
   async 'without the 3D'(ok) {
@@ -98,7 +102,7 @@ const tests = {
     p = await open('about.html', { ready: false, before: () => { Object.defineProperty(navigator, 'connection', { value: { saveData: true } }); } }); await w(4000); ok('data saver', await words(p) === '5/5' && !film(p) && !p.asked.some((u) => /assets\/3d\/[a-z]+-/.test(u)), await words(p)); await p.done();
   },
   async 'less motion'(ok) { const p = await open('index.html', { reduced: true }); await p.at(4, 200); const r = await p.evaluate(() => __m.p); ok('goes straight to the stop', r === 4, r); await p.evaluate(() => __go('about.html')); await w(300); ok('and to the page', (await p.state()).page === 'about'); await p.done(); },
-  async 'a stuck download'(ok) { const p = await open('index.html', { ready: false, block: /kc-cubes/ }); await w(13500); await p.mouse.move(700, 300); await p.mouse.wheel({ deltaY: 300 }); await w(1500); ok('the page still lets go', (await p.state()).stop >= 1); await p.done(); },
+  async 'a stuck download'(ok) { const p = await open('index.html', { ready: false, block: /sb-phone-consent/ }); await w(6000); await p.mouse.move(700, 300); for (let i = 0; i < 9; i++) { await p.mouse.wheel({ deltaY: 300 }); await w(1000); } ok('a picture that never comes does not stop the page', (await p.state()).stop >= 3, JSON.stringify(await p.state())); await p.done(); },
   async 'analytics'(ok) {
     const p = await open(), google = () => p.asked.some((u) => /googletagmanager|google-analytics/.test(u)); await p.at(1); ok('asks, and has loaded nothing yet', Boolean(await p.$('.analytics-banner')) && !google());
     if (!LIVE) { await p.click('.analytics-deny'); await w(300); ok('No means no', !google() && !await p.$('.analytics-banner')); } await p.done();

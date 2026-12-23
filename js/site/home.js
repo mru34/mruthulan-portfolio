@@ -9,7 +9,8 @@ export function home({ start = 0, quiet = false, onStep } = {}) {
 const amb = $('.amb'), video = $('#film'), small = innerWidth <= 820, L = P.length, N = L + A.length + 1;
 const idx = $('.idx'), marks = $$('button', idx);
 let board = null, last = null;
-const deck = createDeck({ n: N, start, quiet, video, videoLight: amb.children[1],
+const names = ['board', ...P.map((p) => p.make), ...A.map((a) => `award-${a.k}`), 'sign'];
+const deck = createDeck({ n: N, start, quiet, needs: (i) => names[i], video, videoLight: amb.children[1],
   lightAt: (i, p) => (i === 0 ? 1 : i === 1 && p < 1 ? 0.3 + 0.7 * p : clamp(1 - Math.abs(i - p)) ** 0.8),
   onWords(p, faint, warm) { faint(idx, clamp(p * 2 - 0.6)); idx.style.visibility = p < 0.3 && !warm ? 'hidden' : ''; },
   onStop(n) { marks.forEach((m, i) => m.toggleAttribute('aria-current', i === (n === N ? L + 1 : Math.min(n - 1, L))));
@@ -32,7 +33,7 @@ const deck = createDeck({ n: N, start, quiet, video, videoLight: amb.children[1]
     }
     if (it.award) { it.g.scale.setScalar(1); it.tick(it.s, { ...view, d }); return false; }
     if (i === 1 && d > 0) {   // Cue waits at the foot of the first screen and comes straight up
-      it.g.visible = true; it.g.scale.setScalar(small ? halfW * 1.78 / 9.4 : Math.min(1, halfW / 8.6)); it.g.position.set(small ? 0 : halfW * (it.x + 0.02), (small ? 2.45 : 0) - d * (small ? 6.6 : 6.9), -d * 2); it.g.rotation.set(d * 0.5 - py * 0.05, it.turn + d * 0.7 + px * 0.13 + yaw, 0); it.tick(it.s, { ...view, d });
+      it.g.visible = true; it.g.scale.setScalar(small ? halfW * 1.78 / 9.4 : Math.min(1, halfW / 8.6)); it.g.position.set(small ? 0 : halfW * (it.x + 0.02 + 0.3 * d), (small ? 2.45 : 0) - d * (small ? 7.1 : 7.1), -d * 2); it.g.rotation.set(d * 0.5 - py * 0.05, it.turn + d * 0.7 + px * 0.13 + yaw, 0); it.tick(it.s, { ...view, d });
     } else O.seat(it, d, 0, view);
     return false;
   },
@@ -74,14 +75,12 @@ const field = $('#type');
 $('.typeit')?.addEventListener('click', () => { field.value = '-'; field.focus({ preventScroll: true }); });
 field?.addEventListener('input', (e) => { if (e.inputType === 'deleteContentBackward') { if (typed.n) typed.back(); } else for (const c of (e.data || '').slice(-1)) if (/[a-z0-9.\-/ ]/i.test(c)) typed.key(c.toUpperCase()); field.value = '-'; });
 window.__board = () => board.text();
-const names = ['board', ...P.map((p) => p.make), ...A.map((a) => `award-${a.k}`), 'sign'];
 deck.begin(names); board = deck.items[0]?.board ?? null; last = deck.items[N]?.board ?? null; if (last) { said = last.said || ''; spell(start === N ? 'EMAIL ME' : null); }
 const ready = (async () => {
-  await Promise.all([document.fonts.load('800 150px Archivo'), document.fonts.load('700 50px Atk'), deck.st.envReady]);
-  const sign = deck.add(0, 'board', async () => { const b = await createBoard({ rows: small ? [{ text: 'MRUTHULAN', color: 'gold' }, { text: 'SENTHIL', color: 'white' }, { text: 'NATHAN', color: 'white' }] : [{ text: 'MRUTHULAN', color: 'gold' }, { text: 'SENTHIL NATHAN', color: 'white' }] }); return { g: b.group, board: b }; });
+  const sign = deck.add(0, 'board', async () => { await O.myTurn(); const b = await createBoard({ rows: small ? [{ text: 'MRUTHULAN', color: 'gold' }, { text: 'SENTHIL', color: 'white' }, { text: 'NATHAN', color: 'white' }] : [{ text: 'MRUTHULAN', color: 'gold' }, { text: 'SENTHIL NATHAN', color: 'white' }] }); return { g: b.group, board: b }; });
   const named = sign.then((it) => { board = it.board; $('.flaps')?.remove(); });
-  // what is on screen first, then the rest
-  const all = [...P.map((p, i) => [i + 1, p.make, () => O[p.make](video)]), ...A.map((a, i) => [L + 1 + i, `award-${a.k}`, () => O.award(a.k)]), [N, 'sign', async () => { const b = await createBoard({ rows: [{ text: 'SAY HELLO', color: 'gold' }, { text: 'LINKEDIN', color: 'white' }] }); return { g: b.group, board: b }; }]].sort((a, b) => Math.abs(a[0] - start) - Math.abs(b[0] - start));
+  // asked for in this order: what is on screen first, then the rest
+  const all = [...P.map((p, i) => [i + 1, p.make, () => O[p.make](video)]), ...A.map((a, i) => [L + 1 + i, `award-${a.k}`, () => O.award(a.k)]), [N, 'sign', async () => { await O.myTurn(); const b = await createBoard({ rows: [{ text: 'SAY HELLO', color: 'gold' }, { text: 'LINKEDIN', color: 'white' }] }); return { g: b.group, board: b }; }]].sort((a, b) => Math.abs(a[0] - start) - Math.abs(b[0] - start));
   await Promise.all([named, ...all.map((a) => deck.add(...a).then((it) => { onStep?.(); if (a[1] === 'sign') { last = it.board; spell(deck.cur === N ? 'EMAIL ME' : null); } }))]);
   return true;
 })();
