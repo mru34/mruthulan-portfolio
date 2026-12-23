@@ -4,6 +4,7 @@
 // the world's rig (js/3d/world.js), which travels with the camera.
 import * as THREE from 'three';
 import { worldPerPixel, rectToWorld } from '../lib/fit.js';
+import { get } from './textures.js';
 
 export const FOV = 30;
 export const CAM_Z = 20;
@@ -30,7 +31,7 @@ export function compileQuietly(renderer, obj, camera, target = null) {
 // cannot be read, it is made here after all.
 async function environment(renderer, scene) {
   try {
-    const res = await fetch('assets/3d/env.bin.gz');
+    const res = await get('assets/3d/env.bin.gz');
     const b = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const n = b.length / 4, w = Math.sqrt(n * 3 / 4), h = n / w, px = new Uint32Array(n);
     if (!Number.isInteger(w) || !Number.isInteger(h)) throw new Error('not the light');
