@@ -48,8 +48,10 @@ async function environment(renderer, scene) {
   }
 }
 
+// failIfMajorPerformanceCaveat: a computer with no working graphics card would draw every point on its processor, several seconds behind
+// the scroll. The browser says so here, and the visitor gets the plain page instead (js/site/start.js), which is clean and quick.
 export function createStage(canvas, { maxDpr = 2, ticker } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NeutralToneMapping;
 

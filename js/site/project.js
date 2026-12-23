@@ -1,9 +1,9 @@
 // One project's page. The whole page is one stage, like the homepage: every stop says one thing, the words stay on
 // the left, the picture stays on the right, and one spring carries all of it from the first stop to the last.
-import { $, $$, clamp, createDeck, poke, jumpDeck, nextDeck } from './engine.js';
+import { $, $$, clamp, createDeck, poke, jumpDeck, nextDeck, spot } from './engine.js';
 import * as O from './objects.js';
 import { projectStops } from './pages.js';
-export function project(id, { start = 0, quiet = false } = {}) {
+export function project(id, { start = 0, quiet = false, onPast } = {}) {
 const { me, next, stops, tabs, N } = projectStops(id), isCue = me.id === 'cue';
 const video = isCue ? $('#film') : null;
 
@@ -18,12 +18,12 @@ const away = (p) => runs.map(([a, b]) => (p < a ? a - p : p > b ? b - p : 0)).re
 const sceneAt = (p) => { const [a, b] = runs.reduce((m, r) => { const far = ([u, w]) => Math.max(u - p, p - w, 0); return far(r) < far(m) ? r : m; }), x = clamp(p, a, b), i = Math.min(Math.floor(x), Math.max(a, b - 1)), f = x - i, s0 = stops[i].scene || 0, s1 = stops[Math.min(b, i + 1)].scene || 0; return s0 + (s1 - s0) * f; };
 const lightI = [...$('.amb').children].map((el) => (el.dataset.i ? +el.dataset.i : -1));
 let own = null;
-const deck = createDeck({ n: N, start: Math.min(start, N), quiet, needs: (i) => (stops[i].obj ? me.make : stops[i].item ? `award-${stops[i].item}` : null), video, videoLight: isCue ? $('.amb canvas') : null, videoUntil: runs[0][1] + 0.6,
+const deck = createDeck({ n: N, start: Math.min(start, N), quiet, onPast, needs: (i) => (stops[i].obj ? me.make : stops[i].item ? `award-${stops[i].item}` : null), video, videoLight: isCue ? $('.amb canvas') : null, videoUntil: runs[0][1] + 0.6,
   lightAt: (i, p) => (lightI[i] < 0 ? 1 : clamp(1 - Math.abs(lightI[i] - p)) ** 0.8),
   onStop(n) {
     marks.forEach((m, i) => m.toggleAttribute('aria-current', n >= tabs[i].from && n <= tabs[i].to));
     if (own && stops[n].obj) poke(deck, own, stops[n].state ?? own.rest);
-    $$('.told').forEach((t) => { t.textContent = ''; }); history.replaceState({ stop: n }, '');
+    $$('.told').forEach((t) => { t.textContent = ''; }); spot.note(n);
   },
   place(it, i, view) {
     const { p } = view;

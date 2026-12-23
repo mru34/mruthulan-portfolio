@@ -1,5 +1,5 @@
 // The About page: Mruthulan's own words, on the same stage as everything else.
-import { $, $$, clamp, createDeck, poke, nextDeck } from './engine.js';
+import { $, $$, clamp, createDeck, poke, nextDeck, spot } from './engine.js';
 import { aboutStops } from './pages.js';
 import * as O from './objects.js';
 // what stands on the stage at each stop, by the name the engine keeps it under
@@ -9,7 +9,7 @@ export function about({ start = 0, quiet = false } = {}) {
   const marks = $$('.idx button');
   const deck = createDeck({ n: N, start: Math.min(start, N), quiet, needs: (i) => ABOUT[i][0], video, videoFrom: N - 1.6, videoUntil: N + 1, videoLight: $('.amb canvas'),
     lightAt: (i, p) => clamp(1 - Math.abs(i - p)) ** 0.8,
-    onStop(n) { marks.forEach((m, i) => m.toggleAttribute('aria-current', i === n)); history.replaceState({ stop: n }, ''); },
+    onStop(n) { marks.forEach((m, i) => m.toggleAttribute('aria-current', i === n)); spot.note(n); },
     place(it, i, view) {
       if (view.rise && i !== Math.round(view.p)) { it.g.visible = false; return false; }
       const d = i - view.p + view.rise;

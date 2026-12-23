@@ -228,6 +228,14 @@ def partner_reply(text):
     return im
 
 
+def quieter(im, s=0.58, b=1.04):
+    """The board's real colour groups, a little quieter than on the tablet itself (CSS's saturate, then brightness)."""
+    import numpy as np
+    m = np.array([[.213 + .787 * s, .715 - .715 * s, .072 - .072 * s], [.213 - .213 * s, .715 + .285 * s, .072 - .072 * s],
+                  [.213 - .213 * s, .715 - .715 * s, .072 + .928 * s]]) * b
+    return Image.fromarray(np.clip(np.asarray(im.convert('RGB'), float) @ m.T + 0.5, 0, 255).astype('uint8'))
+
+
 def sharpen(im):
     """A light unsharp mask: textures are drawn smaller than they are, and minifying softens edges."""
     return im.filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2))
@@ -440,7 +448,7 @@ def main():
         save(sized(partner_reply(text), 1024), f'mt-partner-{i}')
     for i in range(1, 5):
         save(fit(MT_DRAWN / f'reply-{i}.png', (640, 296)), f'mt-reply-{i}', quality=90)
-    save(sharpen(sized(Image.open(MT_DRAWN / 'words.png').convert('RGB'), 1536)), 'mt-words', quality=90)   # 192 x 160 a tile
+    save(quieter(sharpen(sized(Image.open(MT_DRAWN / 'words.png').convert('RGB'), 1536))), 'mt-words', quality=90)   # 192 x 160 a tile
     save(sharpen(fit(media / 'press' / 'tamil-murasu-2026-09-28-p8.webp', (1400, 1117))), 'mt-paper', quality=88)   # from the full scan: it can be picked up
 
     for state in range(4):
