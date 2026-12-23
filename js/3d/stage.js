@@ -87,12 +87,18 @@ export function createStage(canvas, { maxDpr = 2, ticker } = {}) {
     return busy;
   });
   const invalidate = ticker.invalidate;
+  // view.h: the height with a phone's address bar showing, which everything is placed by. view.full: down to behind the bar, all of which is
+  // drawn. Neither changes as the bar comes and goes, so there is nothing to make again then.
+  let last = '';
   function resize() {
     view.w = window.innerWidth;
-    view.h = window.innerHeight;
+    view.full = canvas.offsetHeight || window.innerHeight;
+    view.h = Math.min(view.full, document.querySelector('.stage')?.offsetHeight || view.full);
+    const size = [view.w, view.h, view.full, dpr].join(); if (size === last) return; last = size;
     renderer.setPixelRatio(dpr);
-    renderer.setSize(view.w, view.h, false);
+    renderer.setSize(view.w, view.full, false);
     camera.aspect = view.w / view.h;
+    if (view.full > view.h) camera.setViewOffset(view.w, view.h, 0, 0, view.w, view.full); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     view.k = worldPerPixel(FOV, CAM_Z, view.h);
     invalidate();
