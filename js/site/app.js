@@ -1,12 +1,12 @@
 // Opens the page the address names, and changes pages without leaving: the 3D stage stays, the words change around it.
 // Every page still has its own address, opens on its own, and works with back, forward and open in new tab.
-import { $, $$, getCore, keep3d, still } from './engine.js';
+import { $, $$, getCore, keep3d, still, run, FAINT } from './engine.js';
 import { home } from './home.js';
 import { project } from './project.js';
 import { about, ABOUT } from './about.js';
 import { P, A } from './data.js';
 import * as O from './objects.js';
-import { homeMain, projectMain, projectStops, aboutMain } from './pages.js';
+import { homeMain, projectMain, projectStops, aboutMain, aboutWords } from './pages.js';
 const root = document.documentElement, main = $('main'), EASE = 'cubic-bezier(.3,.7,.1,1)', wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const homeStop = { '': 0, awards: P.length + 1, contact: P.length + A.length + 1, work: 1, experience: 1, results: P.length + 1, wins: P.length + 1, 'work-sb': 2, 'work-mt': 3, 'work-bb': 4, 'work-kc': 5, 'work-bx': 6, ...Object.fromEntries(P.map((p, i) => [p.id, i + 1])) };
 // '/' and '/index.html' are the homepage; '/meant.html' (or '/meant') is a project; anything else is a normal link
@@ -72,7 +72,8 @@ async function cross(change) {
 }
 // within a page: next door is a glide; further away goes straight there
 async function jump(n) {
-  if (busy) return; const d = view.deck, far = Math.abs(n - d.p);
+  if (busy) return; const d = view.deck; if (n > d.open) { await d.reach(n); if (view.deck !== d || busy) return; }
+  const far = Math.abs(n - d.p);
   if (far < 1.3) { d.to(n); return; }
   busy = true; try { await cross(() => d.hop(n)); } finally { busy = false; }
 }
@@ -126,36 +127,31 @@ addEventListener('popstate', async (e) => { while (busy) await wait(40); const t
 main.tabIndex = -1;
 const first = parse(location.href) || { kind: 'home', hash: '' };
 const start = history.state?.stop ?? stopOf(first);
-// the first load: the page holds still until everything can move without a hitch, with a line to say how far it is
-const bar = document.createElement('div'), total = P.length + A.length + 1; let steps = 0, tried = 0;
-bar.className = 'load'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Loading'); document.body.append(bar);
-const hold = (e) => { if (e.type === 'keydown' && !/^(Arrow|Page|Home|End| $)/.test(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.deltaY > 0 || e.type !== 'wheel') tried = performance.now(); };
-const HOLD = ['wheel', 'touchmove', 'keydown']; HOLD.forEach((t) => addEventListener(t, hold, { passive: false, capture: true }));
-show(first, { start, onStep() { bar.style.setProperty('--done', 0.06 + 0.84 * ++steps / total); } });
+// The first load. The page can be used as soon as its first two objects are here (engine.js lets it grow from there); the
+// line at the bottom shows only while there is nothing to scroll to yet.
+const bar = document.createElement('div'); let steps = 0;
+bar.className = 'load'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Loading'); document.body.append(bar); root.classList.add('filling');
+show(first, { start, onStep() { bar.style.setProperty('--done', Math.min(1, 0.06 + 0.47 * ++steps)); } });
 if (start) view.deck.to(start);
+// everything after that happens in the pauses: only once nothing has moved for a moment
+const calm = async () => { let n = 0; while (n < 5) { await wait(50); n = view.deck.moving || busy || document.hidden ? 0 : n + 1; } };
 // the first page also paints one of each kind of thing the project pages show, too faint to see: the browser learns how once
 async function rehearse() {
-  if (first.kind !== 'home') return view.deck.done();
-  const el = document.createElement('div'); el.className = 'pg'; el.setAttribute('aria-hidden', 'true'); el.inert = true; el.style.cssText = 'position:absolute;inset:0;opacity:.004;pointer-events:none';
+  await calm(); const mine = view;
+  if (mine.kind !== 'home') return mine.deck.done();
+  const el = document.createElement('div'); el.className = 'pg'; el.setAttribute('aria-hidden', 'true'); el.inert = true; el.style.cssText = `position:absolute;inset:0;opacity:${FAINT};pointer-events:none`;
   el.innerHTML = ['', 'tablet', 'phones'].map((k) => `<div class="ride"><div class="pics ${k}"><img class="on" src="assets/media/meant-shot-1.webp" alt=""></div></div>`).join('') + ['meant', 'boss', 'signalbridge', 'knowcad'].map((k) => `<div class="f-${k}"><div class="did now"><h2>What I built</h2><ul><li style="--k:#e6c765"><span>Aa</span></li></ul></div></div>`).join('')
     // and every project's opening words, a little off their size, the way they arrive
-    + P.map((q) => `<div class="f-${q.id}"><div class="say now first" style="transform:translateY(9.5px) scale(.97)"><div>${projectStops(q.id).stops[0].html}</div></div></div>`).join('');
+    + P.map((q) => `<div class="f-${q.id}"><div class="say now first" style="transform:translateY(9.5px) scale(.97)"><div>${projectStops(q.id).stops[0].html}</div></div></div>`).join('')
+    + aboutWords.map((t) => `<div class="say now f-about" style="transform:translateY(9.5px)"><div>${t}</div></div>`).join('');
   $('.stage').append(el); el.append(ghost([$('.amb'), now()])); await Promise.all($$('.pics img', el).map((i) => i.decode().catch(() => {})));
-  await view.deck.done(); el.replaceWith();
+  await mine.deck.done(); el.replaceWith();
 }
-// About's own pieces are made with the rest, so the first visit to it has nothing left to build
-const spare = async () => { for (const [name, make] of ABOUT) await keep3d(name, make); };
-// Cue's film is the biggest file, so it is asked for once the rest is here. Starting to play it costs the browser a few
-// frames, so the page waits for its first pictures (not for the whole file), but never long
+// Cue's film is the biggest file, so it is asked for once the page's own objects are here
 const film = $('#film');
-const roll = () => { film.preload = 'auto'; film.src = film.dataset.src; return Promise.race([wait(2500), new Promise((r) => { film.addEventListener('canplay', r, { once: true }); })]).then(() => wait(120)); };
-const loadedAll = Promise.all([view.ready, first.kind === 'home' ? spare() : 0]).then(roll).then(rehearse).catch((e) => { console.error(e); });
-// however slow the connection, the page is never held longer than this
-window.__ready = Promise.race([loadedAll.then(() => { window.__whole = true; }), wait(12000)]).then(() => {
-  HOLD.forEach((t) => removeEventListener(t, hold, { capture: true })); bar.style.setProperty('--done', 1); bar.style.opacity = 0; setTimeout(() => bar.remove(), 600);
-  if (performance.now() - tried < 600 && view.kind === 'home' && view.deck.cur === 0) view.deck.to(1);   // they were already trying to scroll
-});
-// opened on another page first: the homepage's pieces are made one by one, only while nothing is moving
-const calm = async () => { let n = 0; while (n < 6) { await wait(60); n = getCore().ticker.running || busy ? 0 : n + 1; } };
-window.__ready.then(async () => { if (first.kind === 'home') return; for (const [name, make] of [...P.map((p) => [p.make, () => O[p.make]($('#film'))]), ...A.map((q) => [`award-${q.k}`, () => O.award(q.k)]), ...ABOUT]) { await calm(); await keep3d(name, make); } });
+const roll = async () => { await calm(); film.preload = 'auto'; film.src = film.dataset.src; if (film.paused) run(film, view.kind === 'home' && view.deck.p < 1.6); await Promise.race([wait(4000), new Promise((r) => { film.addEventListener('canplay', r, { once: true }); })]); await wait(120); };
+// then what the other pages stand on, so going there has nothing left to build
+const others = () => Promise.all([...P.map((p) => [p.make, () => O[p.make](film)]), ...A.map((q) => [`award-${q.k}`, () => O.award(q.k)]), ...ABOUT].map(([name, make]) => keep3d(name, make).catch(() => {})));
+// one file that never comes must not keep the rest waiting
+window.__ready = Promise.race([view.ready.catch((e) => { console.error(e); }), wait(12000)]).then(roll).then(others).then(rehearse).catch((e) => { console.error(e); }).then(() => { window.__whole = true; bar.remove(); });
 window.__go = go;

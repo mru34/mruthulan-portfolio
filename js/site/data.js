@@ -2,6 +2,8 @@
 const keys = (w) => [...w].map((c, i) => `<b style="--k:${['#e6c765', '#86b896', '#e3ab7f', '#93c4bf', '#bdaad4'][i % 5]}">${c}</b>`).join('');
 // *stars* mark the part to remember: each project lights it up in its own way
 const light = (o) => { for (const k in o) { if (typeof o[k] === 'string') o[k] = o[k].replace(/\*([^*]+)\*/g, (_, w) => `<em class="hl"${w.length < 27 ? ' style="white-space:nowrap"' : ''}>${w}</em>`); else if (o[k] && typeof o[k] === 'object') light(o[k]); } return o; };
+// the colours of the first slide of Cue's film, five across and three down: its light on the page before the film is here
+export const FIRST_LIGHT = ['#4cad86','#4ea684','#69bb8f','#71a989','#61c391','#5fc995','#63af88','#858174','#ac304f','#72aa86','#5ad69d','#56c996','#6cad87','#818e7a','#60c190'];
 export const P = light([
   { id: 'cue', slug: 'cue-slides', make: 'cue', title: 'Cue Slides', name: 'Cue Slides', c: ['#d4622f', '#5e220d', '#160a06'], line: 'An AI presentation maker. It designs every slide from scratch, and the slides *follow your voice*.', fact: 'Co-founder, 2026 to now', act: 'Next deck',
     intro: 'I started Cue with Shelton. Give it a prompt or an old deck, and it makes a presentation that *moves like film*.',

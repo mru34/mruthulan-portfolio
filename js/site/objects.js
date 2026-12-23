@@ -8,7 +8,12 @@ import { makePhone, makeTablet, makeLaptop } from '../3d/devices.js';
 import { loadTexture, screenGeometry, roundedRect, card } from '../3d/textures.js';
 
 export const loaded = [];   // every picture, so the engine can hand them all to the graphics card before they are needed
-const keep = (t) => { loaded.push(t); return t; }, T = (n) => loadTexture(`assets/3d/${n}.webp`).then(keep), M = (n) => loadTexture(`assets/site/${n}.webp`).then(keep);
+// Pictures download at once, all together; what is made from them waits for its turn (engine.js), so the page is never
+// busy with several objects in one go. The turn belongs to whichever object was being asked for when its picture was.
+export const making = { job: null };
+export const myTurn = () => making.job?.turn;
+const inTurn = (p) => { const job = making.job; if (!job) return p; job.loads++; const end = () => { job.loads--; }; p.then(end, end); return p.then(async (t) => { await job.turn; return t; }); };
+const keep = (t) => { loaded.push(t); return t; }, T = (n) => inTurn(loadTexture(`assets/3d/${n}.webp`)).then(keep), M = (n) => inTurn(loadTexture(`assets/site/${n}.webp`)).then(keep);
 const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n)), ease = (t) => t * t * (3 - 2 * t);
 const std = (o) => new THREE.MeshStandardMaterial(o), lit = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
 const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };

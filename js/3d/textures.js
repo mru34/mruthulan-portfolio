@@ -16,9 +16,12 @@ let decoding = Promise.resolve();
 export function loadTexture(url) {
   if (typeof createImageBitmap === 'function') {
     const blob = fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); });
-    const bitmap = Promise.all([blob, decoding])
-      .then(([b]) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
-    decoding = bitmap.then(nextFrame, () => {});
+    // in the order they arrive, so one slow picture never holds up the others
+    const bitmap = blob.then((b) => {
+      const mine = decoding.then(() => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
+      decoding = mine.then(nextFrame, () => {});
+      return mine;
+    });
     return bitmap.then((bmp) => {
       const t = new THREE.Texture(bmp);
       t.flipY = false;   // flipped already
