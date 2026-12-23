@@ -15,17 +15,23 @@ export const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r(
 let decoding = Promise.resolve();
 // before the page is in use there is no frame to spoil: they are all unpacked at once (engine.js sets this once it moves)
 export const oneByOne = { on: false };
+// the server is now and then too busy for one file out of the ninety. Asking again is enough; without it an object would be missing
+export const get = (url, tries = 3) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; }).catch((e) => {
+  if (tries < 2) throw e;
+  return new Promise((r) => setTimeout(r, 300 * (4 - tries))).then(() => get(url, tries - 1));
+});
 export function loadTexture(url) {
   if (typeof createImageBitmap === 'function') {
     // the first page asked for its pictures in its <head> (design/build_site.py, early_pictures); the rest in the order they
     // arrive, so one slow picture never holds up the others
     const open = (b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
-    const bitmap = globalThis.__got?.[url] || fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); }).then((b) => {
+    const load = () => get(url).then((r) => r.blob()).then((b) => {
       if (!oneByOne.on) return open(b);
       const mine = decoding.then(() => open(b));
       decoding = mine.then(nextFrame, () => {});
       return mine;
     });
+    const early = globalThis.__got?.[url], bitmap = early ? early.catch(load) : load();
     return bitmap.then((bmp) => {
       const t = new THREE.Texture(bmp);
       t.flipY = false;   // flipped already
