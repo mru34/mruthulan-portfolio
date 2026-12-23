@@ -65,6 +65,9 @@ const tests = {
       ok(`${title}: no errors`, !(await p.done()).length, p.bad.join());
     }
   },
+  async 'loading'(ok) {   // it must finish by itself: the 12-second limit is only for a download that hangs
+    for (const path of ['index.html', 'meant.html', 'about.html']) { const p = await open(path), r = await p.evaluate(() => [Boolean(window.__whole), Math.round(performance.now())]); ok(`${path} finishes loading by itself`, r[0] && r[1] < 11000, r.join()); await p.done(); }
+  },
   async 'the name board'(ok) {
     const p = await open(); await p.keyboard.type('HELLO'); await w(900); ok('typing spells', (await p.evaluate(() => __board())).includes('HELLO'));
     await w(4000); ok('it turns back into the name', (await p.evaluate(() => __board())).includes('MRUTHULAN')); await p.keyboard.press('ArrowDown'); await w(1200); ok('arrow keys move on', (await p.state()).stop === 1); await p.done();

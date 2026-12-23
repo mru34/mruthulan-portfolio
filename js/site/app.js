@@ -140,7 +140,7 @@ async function rehearse() {
   el.innerHTML = ['', 'tablet', 'phones'].map((k) => `<div class="ride"><div class="pics ${k}"><img class="on" src="assets/media/meant-shot-1.webp" alt=""></div></div>`).join('') + ['meant', 'boss', 'signalbridge', 'knowcad'].map((k) => `<div class="f-${k}"><div class="did now"><h2>What I built</h2><ul><li style="--k:#e6c765"><span>Aa</span></li></ul></div></div>`).join('')
     // and every project's opening words, a little off their size, the way they arrive
     + P.map((q) => `<div class="f-${q.id}"><div class="say now first" style="transform:translateY(9.5px) scale(.97)"><div>${projectStops(q.id).stops[0].html}</div></div></div>`).join('');
-  $('.stage').append(el); el.append(ghost([$('.amb'), now()])); await Promise.all($$('img', el).map((i) => i.decode().catch(() => {})));
+  $('.stage').append(el); el.append(ghost([$('.amb'), now()])); await Promise.all($$('.pics img', el).map((i) => i.decode().catch(() => {})));
   await view.deck.done(); el.replaceWith();
 }
 // About's own pieces are made with the rest, so the first visit to it has nothing left to build
@@ -151,7 +151,7 @@ const film = $('#film');
 const roll = () => { film.preload = 'auto'; film.src = film.dataset.src; return Promise.race([wait(2500), new Promise((r) => { film.addEventListener('canplay', r, { once: true }); })]).then(() => wait(120)); };
 const loadedAll = Promise.all([view.ready, first.kind === 'home' ? spare() : 0]).then(roll).then(rehearse).catch((e) => { console.error(e); });
 // however slow the connection, the page is never held longer than this
-window.__ready = Promise.race([loadedAll, wait(12000)]).then(() => {
+window.__ready = Promise.race([loadedAll.then(() => { window.__whole = true; }), wait(12000)]).then(() => {
   HOLD.forEach((t) => removeEventListener(t, hold, { capture: true })); bar.style.setProperty('--done', 1); bar.style.opacity = 0; setTimeout(() => bar.remove(), 600);
   if (performance.now() - tried < 600 && view.kind === 'home' && view.deck.cur === 0) view.deck.to(1);   // they were already trying to scroll
 });
