@@ -4,7 +4,7 @@
 
 ## Cue Slides
 
-- Mruthulan co-founded Cue Slides in 2026 with Shelton (https://kingshelton.com/).
+- Mruthulan co-founded Cue Slides in 2026 with King Shelton (https://kingshelton.com/).
 - Cue Slides (cueslides.com), or Cue for short, is an AI presentation maker. Give it a prompt, a document or an old deck and it designs a slide deck that moves like film, then follows your voice as you present.
 - Website: https://cueslides.com/
 - What Mruthulan works on there: https://mruthulan.com/cue-slides.html

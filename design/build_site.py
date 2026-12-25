@@ -36,8 +36,8 @@ def e(s):
 PROJECTS = [
     dict(id='cue', slug='cue-slides', name='Cue Slides',
          line='An AI presentation maker that designs every slide from scratch and follows your voice.', result='Co-founder, 2026 to now',
-         desc='Mruthulan Senthil Nathan co-founded Cue Slides, an AI presentation maker, with Shelton in 2026. What it does and which parts Mruthulan works on.',
-         og='An AI presentation maker whose slides follow your voice. Co-founded by Mruthulan and Shelton.'),
+         desc='Mruthulan Senthil Nathan co-founded Cue Slides, an AI presentation maker, with King Shelton in 2026. What it does and which parts Mruthulan works on.',
+         og='An AI presentation maker whose slides follow your voice. Co-founded by Mruthulan and King Shelton.'),
     dict(id='signalbridge', slug='signalbridge', name='SignalBridge',
          line='After-hours chat for young people, with a consent step before a note goes to their youth worker.', result='Won Dell InnovateDash 2026',
          desc='SignalBridge: after-hours chat for young people, where nothing reaches a youth worker until they say yes. Won Dell InnovateDash 2026. How it works and what I built.',
@@ -230,8 +230,9 @@ CUE_ORG = {'@type': 'Organization', '@id': f'{CUE}#org', 'name': 'Cue Slides',
            'alternateName': ['Cue', 'CueSlides'], 'url': CUE, 'description': CUE_LINE, 'foundingDate': '2026',
            'founder': [{'@id': f'{SITE}/#me'}, {'@id': f'{CUE}#king'}],
            'sameAs': ['https://www.linkedin.com/company/cueslides/', 'https://x.com/cueslides']}
-CUE_KING = {'@type': 'Person', '@id': f'{CUE}#king', 'name': 'Shelton', 'jobTitle': 'Co-founder of Cue Slides',
-            'url': 'https://kingshelton.com/', 'worksFor': {'@id': f'{CUE}#org'}}
+CUE_KING = {'@type': 'Person', '@id': f'{CUE}#king', 'name': 'King Shelton', 'alternateName': 'Shelton', 'jobTitle': 'Co-founder of Cue Slides',
+            'url': 'https://kingshelton.com/',
+            'sameAs': ['https://kingshelton.com/', 'https://www.linkedin.com/in/kingshelton/'], 'worksFor': {'@id': f'{CUE}#org'}}
 
 
 def person_ld(page=None):
@@ -252,7 +253,7 @@ def build_llms():
 
 ## Cue Slides
 
-- Mruthulan co-founded Cue Slides in 2026 with Shelton (https://kingshelton.com/).
+- Mruthulan co-founded Cue Slides in 2026 with King Shelton (https://kingshelton.com/).
 - {CUE_LINE}
 - Website: {CUE}
 - What Mruthulan works on there: {SITE}/cue-slides.html
