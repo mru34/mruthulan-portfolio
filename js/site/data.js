@@ -6,7 +6,7 @@ const light = (o) => { for (const k in o) { if (typeof o[k] === 'string') o[k] =
 export const FIRST_LIGHT = ['#4cad86','#4ea684','#69bb8f','#71a989','#61c391','#5fc995','#63af88','#858174','#ac304f','#72aa86','#5ad69d','#56c996','#6cad87','#818e7a','#60c190'];
 export const P = light([
   { id: 'cue', slug: 'cue-slides', make: 'cue', title: 'Cue Slides', name: 'Cue Slides', c: ['#d4622f', '#5e220d', '#160a06'], line: 'An AI presentation maker. It designs every slide from scratch, and the slides *follow your voice*.', fact: 'Co-founder, 2026 to now', act: 'Next deck',
-    intro: 'I started Cue with Shelton. Give it a prompt or an old deck, and it makes a presentation that *moves like film*.',
+    intro: 'I started Cue with <a class="who" href="https://kingshelton.com/" target="_blank" rel="noopener">King Shelton</a>. Give it a prompt or an old deck, and it makes a presentation that *moves like film*.',
     links: [['Visit Cue Slides', 'https://cueslides.com/']],
     steps: [[0, 'No templates', 'Every deck is designed from scratch, so *no two look alike*. Pick one.', [['Octopuses', 'deck0'], ['Iceland', 'deck1'], ['Turtles', 'deck2'], ['Ramen', 'deck3'], ['Volcanoes', 'deck4']]], [1, 'It listens', 'The slides *move on as you speak*. A clicker, the keyboard and touch always work too.'], [2, 'Old decks, remade', 'Give it an old PowerPoint and it *turns it into a Cue deck*.']],
     did: ['The part that follows your voice', 'Turning old PowerPoints into new decks', 'Making sure nobody loses their work'], didT: 'What I work on',

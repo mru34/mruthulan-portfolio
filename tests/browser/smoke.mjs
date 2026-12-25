@@ -136,7 +136,7 @@ const tests = {
     const p = await open(), google = () => p.asked.some((u) => /googletagmanager|google-analytics/.test(u)); await p.at(1); ok('asks, and has loaded nothing yet', Boolean(await p.$('.analytics-banner')) && !google());
     if (!LIVE) { await p.click('.analytics-deny'); await w(300); ok('No means no', !google() && !await p.$('.analytics-banner')); } await p.done();
   },
-  async 'plain pages'(ok) { for (const [path, h] of [['privacy.html', 'A simple choice'], ['404.html', 'This page went missing']]) { const p = await open(path, { ready: false }); await w(500); ok(path, (await p.$eval('h1', (e) => e.textContent)).startsWith(h) && !(p.bad.length), p.bad.join()); await p.click('.bar .me'); await w(1500); ok(`${path} leads home`, await p.evaluate(() => document.title === 'Mruthulan Senthil Nathan')); await p.done(); } },
+  async 'plain pages'(ok) { for (const [path, h] of [['privacy.html', 'A simple choice'], ['404.html', 'This page went missing']]) { const p = await open(path, { ready: false }); await w(500); ok(path, (await p.$eval('h1', (e) => e.textContent)).startsWith(h) && !(p.bad.length), p.bad.join()); await p.click('.bar .me'); await w(1500); ok(`${path} leads home`, await p.evaluate(() => document.title === 'Mruthulan Senthil Nathan | Co-founder of Cue Slides')); await p.done(); } },
 };
 const todo = Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)); const t0 = Date.now();
 // two scenarios at a time

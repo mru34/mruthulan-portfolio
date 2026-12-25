@@ -36,8 +36,8 @@ def e(s):
 PROJECTS = [
     dict(id='cue', slug='cue-slides', name='Cue Slides',
          line='An AI presentation maker that designs every slide from scratch and follows your voice.', result='Co-founder, 2026 to now',
-         desc='Mruthulan Senthil Nathan co-founded Cue Slides, an AI presentation maker, with Shelton in 2026. What it does and which parts Mruthulan works on.',
-         og='An AI presentation maker whose slides follow your voice. Co-founded by Mruthulan and Shelton.'),
+         desc='Mruthulan Senthil Nathan co-founded Cue Slides, an AI presentation maker, with King Shelton in 2026. What it does and which parts Mruthulan works on.',
+         og='An AI presentation maker whose slides follow your voice. Co-founded by Mruthulan and King Shelton.'),
     dict(id='signalbridge', slug='signalbridge', name='SignalBridge',
          line='After-hours chat for young people, with a consent step before a note goes to their youth worker.', result='Won Dell InnovateDash 2026',
          desc='SignalBridge: after-hours chat for young people, where nothing reaches a youth worker until they say yes. Won Dell InnovateDash 2026. How it works and what I built.',
@@ -215,6 +215,8 @@ VIDEO = '<video id="film" data-src="assets/site/cue60.mp4" muted loop playsinlin
 
 
 CUE = 'https://cueslides.com/'
+NAME = 'Mruthulan Senthil Nathan'
+UPDATED = '2026-12-26'   # for the sitemap: change it when the words on the pages change, not for a small fix
 CUE_LINE = ('Cue Slides (cueslides.com), or Cue for short, is an AI presentation maker. Give it a prompt, a document '
             'or an old deck and it designs a slide deck that moves like film, then follows your voice as you present.')
 
@@ -227,6 +229,7 @@ ME = {'@type': 'Person', '@id': f'{SITE}/#me', 'name': 'Mruthulan Senthil Nathan
       'jobTitle': ['Co-founder of Cue Slides', 'Software developer', 'IT student'],
       'description': ('Mruthulan Senthil Nathan is a co-founder of Cue Slides, an AI presentation maker, and a Year 2 '
                       'IT student at Singapore Polytechnic who builds full-stack products.'),
+      'image': f'{SITE}/assets/site/me.webp',
       'worksFor': {'@id': f'{CUE}#org'},
       'affiliation': {'@type': 'CollegeOrUniversity', 'name': 'Singapore Polytechnic'},
       'address': {'@type': 'PostalAddress', 'addressCountry': 'SG'},
@@ -235,8 +238,9 @@ CUE_ORG = {'@type': 'Organization', '@id': f'{CUE}#org', 'name': 'Cue Slides',
            'alternateName': ['Cue', 'CueSlides'], 'url': CUE, 'description': CUE_LINE, 'foundingDate': '2026',
            'founder': [{'@id': f'{SITE}/#me'}, {'@id': f'{CUE}#king'}],
            'sameAs': ['https://www.linkedin.com/company/cueslides/', 'https://x.com/cueslides']}
-CUE_KING = {'@type': 'Person', '@id': f'{CUE}#king', 'name': 'Shelton', 'jobTitle': 'Co-founder of Cue Slides',
-            'url': 'https://kingshelton.com/', 'worksFor': {'@id': f'{CUE}#org'}}
+CUE_KING = {'@type': 'Person', '@id': f'{CUE}#king', 'name': 'King Shelton', 'alternateName': 'Shelton', 'jobTitle': 'Co-founder of Cue Slides',
+            'url': 'https://kingshelton.com/',
+            'sameAs': ['https://kingshelton.com/', 'https://www.linkedin.com/in/kingshelton/'], 'worksFor': {'@id': f'{CUE}#org'}}
 
 
 def person_ld(page=None):
@@ -257,7 +261,7 @@ def build_llms():
 
 ## Cue Slides
 
-- Mruthulan co-founded Cue Slides in 2026 with Shelton (https://kingshelton.com/).
+- Mruthulan co-founded Cue Slides in 2026 with King Shelton (https://kingshelton.com/).
 - {CUE_LINE}
 - Website: {CUE}
 - What Mruthulan works on there: {SITE}/cue-slides.html
@@ -291,7 +295,7 @@ def stage_page(head_html, body, project=None, back=False):
 
 
 def build_home():
-    return stage_page(head('Mruthulan Senthil Nathan',
+    return stage_page(head(f'{NAME} | Co-founder of Cue Slides',
                            'Mruthulan Senthil Nathan is a co-founder of Cue Slides and a Year 2 IT student at Singapore Polytechnic who builds full-stack products. Six projects, three hackathon awards.',
                            '', og_desc='Co-founder of Cue Slides. Six projects, what I built on each, and three hackathon awards.', ld=person_ld(), live=True),
                       markup()['home'])
@@ -306,13 +310,14 @@ def build_project(p):
     else:
         ld = {'@context': 'https://schema.org', '@type': 'CreativeWork', 'name': p['name'], 'description': p['og'], 'url': url,
               'author': {'@type': 'Person', '@id': f'{SITE}/#me', 'name': 'Mruthulan Senthil Nathan', 'url': f'{SITE}/'}}
-    title = f"{p['name']} — Mruthulan"
+    # js/site/app.js writes the same titles when it changes page without loading one
+    title = f"{p['name']}, co-founded by {NAME}" if p['id'] == 'cue' else f"{p['name']} | {NAME}"
     return stage_page(head(title, p['desc'], f"{p['slug']}.html", og_desc=p['og'], ld=ld, live=True,
                            html_style=f"--bg:{page['c'][2]};--c:{page['c'][0]}"), page['html'], project=p['id'])
 
 
 def build_about():
-    return stage_page(head('About — Mruthulan',
+    return stage_page(head(f'About {NAME} | Co-founder of Cue Slides',
                            'Mruthulan Senthil Nathan: co-founder of Cue Slides and IT student at Singapore Polytechnic, looking for a year-long software engineering internship in 2027/28.',
                            'about.html', ld=person_ld('about.html'), live=True), markup()['about'], back=True)
 
@@ -370,7 +375,7 @@ def build_404():
 def build_sitemap():
     urls = [''] + [f"{p['slug']}.html" for p in PROJECTS] + ['about.html', 'privacy.html']
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-            + ''.join(f'  <url><loc>{SITE}/{u}</loc></url>\n' for u in urls) + '</urlset>\n')
+            + ''.join(f'  <url><loc>{SITE}/{u}</loc><lastmod>{UPDATED}</lastmod></url>\n' for u in urls) + '</urlset>\n')
 
 
 def write(name, text):
