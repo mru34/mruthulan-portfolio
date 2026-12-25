@@ -5,6 +5,8 @@ import { createBoard } from './board.js';
 import * as O from './objects.js';
 import { P, A } from './data.js';
 import { ways } from './pages.js';
+import { sound } from './sound.js';
+import { pressed, fifth, wink } from './extras.js';
 export function home({ start = 0, quiet = false, onStep } = {}) {
 const amb = $('.amb'), video = $('#film'), small = innerWidth <= 820, L = P.length, N = L + A.length + 1;
 const idx = $('.idx'), marks = $$('button', idx);
@@ -39,34 +41,38 @@ const deck = createDeck({ n: N, start, quiet, needs: (i) => names[i], video, vid
       return board.update(now, ms);
     }
     if (it.award) { it.g.scale.setScalar(1); it.tick(it.s, { ...view, d }); return false; }
-    O.seat(it, d, 0, view);
-    return false;
+    return O.seat(it, d, 0, view);
   },
   // the flaps turn under a finger or the mouse as it passes over them; a tap ripples out from where it landed
   onTouch(e, kind) { opened(); if (deck.cur !== 0 || !board || typed.n) return; if (kind === 'up') board.hover(-1); else if (e.pointerType !== 'mouse' || kind === 'move') board.hover(tileAt(e)); deck.ticker.invalidate(); },
-  onTap(e) { if (deck.cur === N) { last?.ripple(Math.max(0, last.pick(deck.st.camera, tileXY(e)))); deck.ticker.invalidate(); } else if (deck.cur === 0) { typed.clear(); board?.ripple(tileAt(e)); deck.ticker.invalidate(); } else if (small || e.clientX > innerWidth * 0.42) act(); } });
+  onTap(e) { if (deck.cur === N) { last?.ripple(Math.max(0, last.pick(deck.st.camera, tileXY(e)))); sound('flaps'); if (last && fifth('sign')) { spell('  SOON  ', 'SEE YOU '); setTimeout(() => { if (deck.cur === N) spell('EMAIL ME'); }, 2600); } deck.ticker.invalidate(); } else if (deck.cur === 0) { typed.clear(); sound('flaps'); board?.ripple(tileAt(e)); deck.ticker.invalidate(); } else if (small || e.clientX > innerWidth * 0.42) act(); } });
 const ndc = new Vector2(), tileXY = (e) => ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / deck.st.view.full) * 2), tileAt = (e) => board.pick(deck.st.camera, tileXY(e));
 // null: the sign is blank, waiting for you to arrive. The top row says hello, the bottom row says how.
 let said = '';
-const spell = (how) => {
-  const t = how === null ? ' '.repeat(16) : `SAYHELLO${how}`; if (t === said) return;
+const spell = (how, top = 'SAYHELLO') => {
+  const t = how === null ? ' '.repeat(16) : top + how; if (t === said) return;
   for (let i = 0; i < last.count; i++) if (t[i] !== said[i]) last.type(i, t[i], 1 + (i % 8) * 26 + (i > 7 && !said.trim() ? 260 : 0));
   said = t; deck.ticker.invalidate();
 };
 $$('.bye .ico').forEach((a, i) => { for (const t of ['pointerenter', 'focus']) a.addEventListener(t, () => { if (last && deck.cur === N) spell(ways[i][2]); }); });
-const act = () => { const i = deck.cur, it = deck.items[i]; if (i === 0) board?.ripple(0); else { if (i === 1) nextDeck(video); poke(deck, it); } deck.ticker.invalidate(); };
+const act = () => { const i = deck.cur, it = deck.items[i]; if (i === 0) board?.ripple(0); else { if (i === 1) nextDeck(video); poke(deck, it); if (i < N) pressed(deck, it, P[i - 1]?.id || 'award'); } deck.ticker.invalidate(); };
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-to]'); if (!t && e.target.closest('[data-act]')) act(); }, { signal: deck.signal });
 
 /* the name is a keyboard's worth of flaps: type, and it spells it; stop, and it turns back into the name */
-const typed = { n: 0, timer: 0,
-  clear() { clearTimeout(this.timer); if (!this.n || !board) return; this.n = 0; for (let i = 0; i < board.count; i++) board.home(i, 1 + i * 22); deck.ticker.invalidate(); },
+// some words get an answer: nine letters, then seven, then six (on a computer the last two share a row)
+const ANSWERS = { HIRE: ['GOOD IDEA', '  EMAIL', ' ME   '], HELLO: ['HEY THERE', 'NICE TO', 'MEET U'], DRAGON: ['  RAWR   ', ' SCROLL', 'DOWN  '], HAIRCUT: [' BOOKED  ', 'SEE YOU', 'AT 3PM'], MRU: ['THATS ME ', 'SHORTER', 'IS OK '] };
+ANSWERS.HIREME = ANSWERS.HIRE; ANSWERS.HI = ANSWERS.HELLO;
+const typed = { n: 0, timer: 0, word: '',
+  clear() { clearTimeout(this.timer); this.word = ''; if (!this.n || !board) return; this.n = 0; for (let i = 0; i < board.count; i++) board.home(i, 1 + i * 22); deck.ticker.invalidate(); },
+  answer(a) { sound('flaps'); [...a.join('')].forEach((ch, i) => board.type(i, ch, 1 + i * 22)); this.n = board.count; wink('You found one.'); this.timer = setTimeout(() => this.clear(), 3400); deck.ticker.invalidate(); },
   key(ch) {
+    sound('flap'); this.word += ch.trim();
     if (this.n === 0) for (let i = 1; i < board.count; i++) board.type(i, ' ', i * 14);
-    if (this.n >= board.count) { for (let i = 1; i < board.count; i++) board.type(i, ' ', i * 14); this.n = 0; }
+    if (this.n >= board.count) { for (let i = 1; i < board.count; i++) board.type(i, ' ', i * 14); this.n = 0; this.word = ch.trim(); }
     board.type(this.n++, ch); this.wait();
   },
-  back() { board.type(--this.n, ' '); if (this.n === 0) { this.n = 1; this.clear(); } else this.wait(); },
-  wait() { clearTimeout(this.timer); this.timer = setTimeout(() => this.clear(), 2600); deck.ticker.invalidate(); } };
+  back() { sound('flap'); this.word = this.word.slice(0, -1); board.type(--this.n, ' '); if (this.n === 0) { this.n = 1; this.clear(); } else this.wait(); },
+  wait() { clearTimeout(this.timer); const a = ANSWERS[this.word]; this.timer = setTimeout(() => (a && deck.cur === 0 ? this.answer(a) : this.clear()), a ? 1100 : 2600); deck.ticker.invalidate(); } };
 addEventListener('keydown', (e) => {
   if (deck.cur !== 0 || !board || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea')) return;
   opened(); const onButton = e.target.closest?.('a,button');

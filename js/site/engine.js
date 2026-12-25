@@ -125,7 +125,11 @@ export function createDeck({ n: N, lightAt, place, onStop, onWords, onTap, onTou
   const land = () => { if (held || gone.signal.aborted) return; const r = Math.round(x), n = Math.abs(x - r) < 0.05 ? r : way > 0 ? Math.ceil(x) : Math.floor(x); if (Math.abs(x - n) > 1e-3) to(n); };
   // which way somebody is going only changes once they have really turned back: a thumb rolls back a little as it lifts
   const read = () => { const y = scrollY; if ((y - turn) * way > 0) turn = y; else if (Math.abs(y - turn) > Math.max(24, vh * 0.05)) { way = -way; turn = y; } lastY = y; x = clamp(y / (vh * STEP), 0, open); clearTimeout(rest); rest = setTimeout(land, 250); ticker.invalidate(); };
-  const size = () => { vh = stageEl.offsetHeight; full = Math.max(vh, $('.amb').offsetHeight); tall(); read(); };
+  const size = () => { vh = stageEl.offsetHeight; full = Math.max(vh, $('.amb').offsetHeight); tall(); measure(); read(); };
+  // on a phone the words stand under the object: where each stop's begin, so the object can keep clear of them (seat, objects.js)
+  let tops = []; const measure = () => { if (innerWidth <= 820) tops = says.map((el) => el.offsetTop); ticker.invalidate(); };
+  const room = () => { const i = Math.floor(p), a = tops[i] ?? vh * 0.55, b = tops[i + 1] ?? a, top = a + (b - a) * (p - i), unit = vh / 10.72, from = 66; return [5.36 - (from + top) / 2 / unit, Math.max(1, (top - from) / unit)]; };
+  document.fonts.ready.then(() => { if (!gone.signal.aborted) measure(); });
   // The page is only as long as what is ready: it grows as the objects are made. Somebody who scrolls faster than that is
   // carried on as soon as the next one is here, and is never kept longer than four seconds.
   let open = start, target = null, pushed = 0, late = 0;
@@ -144,7 +148,7 @@ export function createDeck({ n: N, lightAt, place, onStop, onWords, onTap, onTou
     for (const [el, i] of rides) { const at = i - p, d = Math.sign(at) * Math.min(1, Math.abs(at) * 1.9) ** 1.25, o = Math.abs(d) < 0.98; const ahead = i === warm && !o; show(el, +o, ahead); if (o || ahead) set(el, 'transform', `translate3d(0,${(ahead ? 0 : d) * full * 1.02}px,0)`); }
     if (dusk) show(dusk, clamp(p - N + 1)); onWords?.(p, show, warm >= 0);
     const n = Math.round(p);
-    if (n !== cur) { cur = n; says.forEach((s, i) => { s.inert = i !== n; s.classList.toggle('now', i === n); }); onStop(n); }
+    if (n !== cur) { cur = n; says.forEach((s, i) => { s.inert = i !== n; s.classList.toggle('now', i === n); }); onStop(n); if (innerWidth <= 820) setTimeout(() => { if (!gone.signal.aborted) measure(); }, 60); }
   }
   const settle = (it, dt) => {
     if (still.matches) { it.s = it.to; it.v = 0; return false; }
@@ -169,7 +173,7 @@ export function createDeck({ n: N, lightAt, place, onStop, onWords, onTap, onTou
     if (!shown()) return false;
     const mouse = !still.matches && (drag || st.pointer.type === 'mouse') && st.pointer.inside, tx = mouse ? st.pointer.nx : 0, ty = mouse ? st.pointer.ny : 0, k = 1 - Math.exp(-ms / 130);
     px += (tx - px) * k; py += (ty - py) * k; on += ((mouse ? 1 : 0) - on) * k; c.px = px; c.py = py;
-    const small = innerWidth <= 820, halfW = 5.36 * st.view.w / st.view.h, view = { small, halfW, rise, p, px, py, on, yaw, now, ms };
+    const small = innerWidth <= 820, halfW = 5.36 * st.view.w / st.view.h, view = { small, halfW, room: small ? room() : null, rise, p, px, py, on, yaw, now, ms };
     let busy = false;
     items.forEach((it, i) => { if (it) busy = place(it, i, view) || busy; });
     return busy || Math.abs(tx - px) > 0.002 || Math.abs(ty - py) > 0.002;

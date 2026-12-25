@@ -49,7 +49,7 @@ const tests = {
     ok('no errors', !(await p.done()).length, p.bad.join());
   },
   async 'opening an address'(ok) {
-    const want = [['index.html#awards', 7], ['index.html#contact', 10], ['index.html#knowcad', 5], ['index.html#work-mt', 3], ['index.html#experience', 1], ['meant.html#press', 6], ['meant.html#credits', 5], ['about.html', 0]];
+    const want = [['index.html#awards', 7], ['index.html#contact', 10], ['index.html#knowcad', 5], ['index.html#work-mt', 3], ['index.html#experience', 1], ['meant.html#press', 7], ['meant.html#credits', 5], ['about.html', 0]];
     await Promise.all(want.slice(0, 4).map(go)); await Promise.all(want.slice(4).map(go));
     async function go([path, stop]) { const p = await open(path); await w(1500); const r = await p.state(), seen = await p.evaluate(() => { const el = document.querySelector('.say.now'); return getComputedStyle(el).opacity > 0.9 && __m.items[__m.cur]?.g.visible !== false; }); ok(path, r.stop === stop && seen, JSON.stringify({ ...r, seen })); await p.done(); }
     const p = await open('better-call-bhai.html'); await p.click('.back'); await w(3500); const r = await p.state();
@@ -85,8 +85,24 @@ const tests = {
     p = await open('index.html#awards', { ready: false }); await w(3000); ok('it is not played further down', !await p.$('.flaps') && await p.evaluate(() => !document.documentElement.classList.contains('opening'))); await p.done();
   },
   async 'the name board'(ok) {
-    const p = await open(); await p.keyboard.type('HELLO'); await w(900); ok('typing spells', (await p.evaluate(() => __board())).includes('HELLO'));
+    const p = await open(); await p.keyboard.type('HEY'); await w(900); ok('typing spells', (await p.evaluate(() => __board())).includes('HEY'));
     await w(4000); ok('it turns back into the name', (await p.evaluate(() => __board())).includes('MRUTHULAN')); await p.keyboard.press('ArrowDown'); await w(1200); ok('arrow keys move on', (await p.state()).stop === 1); await p.done();
+  },
+  async 'the first screen'(ok) {   // who, what for, and a way on, for somebody in a hurry
+    let p = await open(); ok('the goal and the resume', await p.evaluate(() => /internship/.test(document.querySelector('.say.now').textContent) && /Resume\.pdf/.test(document.querySelector('.say.now a.alt').href)));
+    await p.click('.say.now a.go'); await w(1600); ok('See my work', (await p.state()).stop === 1); await p.done();
+    for (const width of [390, 360]) for (const path of ['index.html', 'signalbridge.html']) { p = await open(path, { view: { ...PHONE, width } }); const r = await p.evaluate(() => { const box = [...document.querySelectorAll('.bar .me,.bar .back,.bar nav>*')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect()); return { cv: document.querySelector('.bar .cv').offsetWidth > 0, apart: box.every((b, i) => !i || b.left - box[i - 1].right >= 4), inside: box.at(-1).right <= innerWidth }; }); ok(`the menu on a ${width} phone, ${path}`, r.cv && r.apart && r.inside, JSON.stringify(r)); await p.done(); }
+  },
+  async 'extras'(ok) {   // secret words, five presses, sounds, and the recordings of the live apps
+    const p = await open('index.html', { before: () => { window.__sounds = 0; for (const K of [AudioBufferSourceNode, OscillatorNode]) { const f = K.prototype.start; K.prototype.start = function (...a) { window.__sounds++; return f.apply(this, a); }; } } });
+    const board = () => p.evaluate(() => __board()), wink = () => p.evaluate(() => document.querySelector('.wink')?.textContent || ''), heard = () => p.evaluate(() => __sounds);
+    await p.keyboard.type('HIRE ME'); await w(2300); ok('HIRE ME gets an answer', (await board()).includes('GOOD IDEA'), await board()); await w(4700); ok('and the name comes back', (await board()).includes('MRUTHULAN'), await board());
+    ok('silent until asked', await heard() === 0); await p.click('.snd'); await w(1000); const h = await heard(); ok('the speaker turns sounds on', h > 0 && await p.$eval('.snd', (e) => e.getAttribute('aria-pressed')) === 'true');
+    for (let n = 1; n <= P.length; n++) { await p.at(n); const before = await p.evaluate((n) => __m.items[n].g.rotation.toArray().slice(0, 3).join(), n); for (let i = 0; i < 5; i++) { await p.click('.say.now [data-act]'); await w(60); } const t = await wink(); await w(400); const mid = await p.evaluate((n) => Boolean(__m.items[n].trick), n); await w(1500); ok(`${P[n - 1].title}: five presses`, t && mid && await p.evaluate((n) => !__m.items[n].trick, n), `${t} ${mid} ${before}`); }
+    ok('presses are heard', await heard() > h); await p.at(7); for (let i = 0; i < 5; i++) await p.mouse.click(1000, 300); await w(100); ok('an award: confetti', Boolean(await p.$('.confetti i'))); await w(1900); ok('which goes away', !await p.$('.confetti'));
+    await p.evaluate(() => __go('better-call-bhai.html')); await w(1700); await p.click('[data-film]'); await w(1500); const film = () => p.evaluate(() => { const v = document.querySelector('dialog[open] video'); return v ? v.currentTime : -1; }); ok('the recording plays', await film() > 0.3, await film());
+    await p.keyboard.press('ArrowDown'); await w(400); ok('the arrow keys leave the page behind alone', (await p.evaluate(() => scrollY)) === 0); await p.mouse.wheel({ deltaY: 400 }); await w(600); ok('and so does the wheel', (await p.evaluate(() => scrollY)) === 0); await p.keyboard.press('Escape'); await w(1200); const s = await p.state(); ok('Escape closes only the recording', await film() === -1 && s.page === 'better-call-bhai', JSON.stringify(s));
+    ok('no errors', !(await p.done()).length, p.bad.join());
   },
   async 'a phone'(ok) {
     const p = await open('index.html', { view: PHONE }), T = p.touchscreen, clip = { x: 0, y: 210, width: 390, height: 190 }, pic = () => p.screenshot({ encoding: 'base64', clip });

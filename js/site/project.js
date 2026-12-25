@@ -3,6 +3,8 @@
 import { $, $$, clamp, createDeck, poke, jumpDeck, nextDeck, spot } from './engine.js';
 import * as O from './objects.js';
 import { projectStops } from './pages.js';
+import { pressed } from './extras.js';
+import { sound } from './sound.js';
 export function project(id, { start = 0, quiet = false, onPast } = {}) {
 const { me, next, stops, tabs, N } = projectStops(id), isCue = me.id === 'cue';
 const video = isCue ? $('#film') : null;
@@ -29,15 +31,14 @@ const deck = createDeck({ n: N, start: Math.min(start, N), quiet, onPast, needs:
     const { p } = view;
     if (it.award && view.rise && i !== Math.round(p)) { it.g.visible = false; return false; }
     if (it.award) { const d = i - p + view.rise; it.g.visible = Math.abs(d) < 0.995; if (it.g.visible) { it.g.scale.setScalar(1); it.tick(it.s, { ...view, d }); } return false; }
-    O.seat(it, away(p) + view.rise, sceneAt(p), view);
-    return false;
+    return O.seat(it, away(p) + view.rise, sceneAt(p), view);
   },
-  onTap() { const it = deck.items[deck.cur]; if (it?.award) poke(deck, it); else if (stops[deck.cur].obj) act(); else if (pics.length) choose((pics.findIndex((m) => m.classList.contains('on')) + 1) % pics.length); } });
-const act = () => { if (isCue) nextDeck(video); poke(deck, own); };
+  onTap() { const it = deck.items[deck.cur]; if (it?.award) { poke(deck, it); pressed(deck, it, 'award'); } else if (stops[deck.cur].obj) act(); else if (pics.length) choose((pics.findIndex((m) => m.classList.contains('on')) + 1) % pics.length); } });
+const act = () => { if (isCue) nextDeck(video); poke(deck, own); pressed(deck, own, me.id); };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
-  const a = b.dataset.do, told = b.parentElement.nextElementSibling; told.textContent = '';
+  const a = b.dataset.do, told = b.parentElement.nextElementSibling; told.textContent = ''; if (a !== 'act') sound(me.id);
   if (a === 'act') act(); else if (/^deck/.test(a)) jumpDeck(video, +a.slice(4)); else if (isNaN(a)) told.textContent = a; else poke(deck, own, +a);
 }, { signal: deck.signal });
 deck.begin(stops.map((s, i) => (i ? s.item && `award-${s.item}` : me.make))); own = deck.items[0] ?? null;

@@ -356,11 +356,26 @@ export async function prizes() {
 }
 // Puts a project's object on the stage: where it stands and how big. It has left by the time the next one comes, so two never share the stage. How it comes, goes and moves in between is its own.
 export function seat(it, d, v, view) {
-  const { small, halfW, px, py, yaw } = view, far = Math.abs(d), E = Math.sign(d) * clamp((far - 0.03) / 0.49) ** 1.5;
+  const { small, halfW, px, py, yaw, room } = view, far = Math.abs(d), E = Math.sign(d) * clamp((far - 0.03) / 0.49) ** 1.5;
   it.g.visible = far < 0.52; if (!it.g.visible) return;
   // on a phone it has the room between the menu and the words: as wide as the screen, but no taller than that
-  it.g.scale.setScalar(small ? Math.min(halfW * 1.78 / 9.4, 0.52) : Math.min(1, halfW / 8.6));
-  it.g.position.set(small ? 0 : halfW * (it.x + 0.02), small ? 2.3 : 0, 0);
+  // (room: that space in the scene's own units, [middle, height]; engine.js measures it, because some words are longer than others)
+  it.g.scale.setScalar(small ? Math.min(halfW * 1.78 / 9.4, 0.52, room[1] / 7.4) : Math.min(1, halfW / 8.6));
+  it.g.position.set(small ? 0 : halfW * (it.x + 0.02), small ? Math.max(2.3, room[0]) : 0, 0);
   it.g.rotation.set(-py * 0.05, it.turn + px * 0.13 + yaw, 0);
   it.tick(it.s, { ...view, d, q: v, E });
+  if (!it.trick) return false;
+  const k = it.trick, t = ((k.from ||= view.now), (view.now - k.from) / 1400);
+  if (t >= 1) { it.trick = null; return true; }   // one more frame, to put it back
+  TRICKS[k.name]?.(it.g, t); return true;
 }
+// five quick presses (extras.js): t goes from 0 to 1, and at both ends the object is exactly where it was
+const round = (t) => ease(t) * Math.PI * 2;
+const TRICKS = {
+  cue(g, t) { g.rotation.z -= round(t); },
+  signalbridge(g, t) { const k = 1 - t; g.position.x += Math.sin(t * 75) * 0.14 * k; g.rotation.z += Math.sin(t * 60) * 0.05 * k; },
+  meant(g, t) { g.position.y += Math.abs(Math.sin(t * Math.PI * 3)) * 1.1 * (1 - t); },
+  bhai(g, t) { g.rotation.y += round(t) * 3; },
+  knowcad(g, t) { g.rotation.x += round(t); },
+  boss(g, t) { const k = Math.sin(t * Math.PI); g.scale.multiplyScalar(1 + k * 0.16); g.position.x += Math.sin(t * 90) * 0.12 * k; g.rotation.z += Math.sin(t * 70) * 0.05 * k; },
+};

@@ -199,10 +199,15 @@ def head(title, desc, path, og_title=None, og_desc=None, ld=None, noindex=False,
 ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>'
 
 
-def header(prefix='', project=None, back=False):
+SPEAKER = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>'
+           '<path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="m15.5 9.5 5 5m0-5-5 5"/></svg>')
+
+
+def header(prefix='', project=None, back=False, sounds=False):
     away = f'index.html#{project}' if project else 'index.html'
+    snd = f'<button class="snd" type="button" aria-pressed="false" aria-label="Sounds" title="Turn sounds on">{SPEAKER}</button>' if sounds else ''
     return f"""<a class="skip" href="#main">Skip to content</a>
-<header class="bar"><div><a class="back" href="{prefix}{away}"{'' if project or back else ' hidden'}>{ARROW}<span>Back</span></a><a class="me" href="{prefix}index.html">Mruthulan</a></div><nav aria-label="Main"><a href="{prefix}index.html#{project or 'cue'}" data-work>Work</a><a href="{prefix}index.html#awards">Awards</a><a href="{prefix}about.html">About</a><a href="{prefix}index.html#contact">Contact</a><a class="cv" href="{prefix}{RESUME}" target="_blank" rel="noopener" data-event="resume_click">Résumé</a></nav></header>"""
+<header class="bar"><div><a class="back" href="{prefix}{away}"{'' if project or back else ' hidden'}>{ARROW}<span>Back</span></a><a class="me" href="{prefix}index.html">Mruthulan</a></div><nav aria-label="Main"><a href="{prefix}index.html#{project or 'cue'}" data-work>Work</a><a href="{prefix}index.html#awards">Awards</a><a href="{prefix}about.html">About</a><a href="{prefix}index.html#contact">Contact</a><a class="cv" href="{prefix}{RESUME}" target="_blank" rel="noopener" data-event="resume_click">Résumé</a>{snd}</nav></header>"""
 
 
 # Cue's film, for the slides on its screen. Loaded by js/site/app.js, never for the plain page.
@@ -277,7 +282,7 @@ def stage_page(head_html, body, project=None, back=False):
     cls = ' class="pg"' if project else ''
     return f"""{head_html}
 <body{cls}>
-{header(project=project, back=back)}
+{header(project=project, back=back, sounds=True)}
 <main id="main">{body}</main>
 {VIDEO}
 </body>
@@ -287,8 +292,8 @@ def stage_page(head_html, body, project=None, back=False):
 
 def build_home():
     return stage_page(head('Mruthulan Senthil Nathan',
-                           'Mruthulan Senthil Nathan is a co-founder of Cue Slides and a Year 2 IT student at Singapore Polytechnic who builds full-stack products. Six projects, three hackathon wins.',
-                           '', og_desc='Co-founder of Cue Slides. Six projects, what I built on each, and three hackathon wins.', ld=person_ld(), live=True),
+                           'Mruthulan Senthil Nathan is a co-founder of Cue Slides and a Year 2 IT student at Singapore Polytechnic who builds full-stack products. Six projects, three hackathon awards.',
+                           '', og_desc='Co-founder of Cue Slides. Six projects, what I built on each, and three hackathon awards.', ld=person_ld(), live=True),
                       markup()['home'])
 
 
