@@ -7,7 +7,7 @@ import { about, ABOUT } from './about.js';
 import { P, A } from './data.js';
 import * as O from './objects.js';
 import { homeMain, projectMain, projectStops, aboutMain, aboutWords } from './pages.js';
-const root = document.documentElement, main = $('main'), EASE = 'cubic-bezier(.3,.7,.1,1)', wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ME = 'Mruthulan Senthil Nathan', root = document.documentElement, main = $('main'), EASE = 'cubic-bezier(.3,.7,.1,1)', wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const homeStop = { '': 0, awards: P.length + 1, contact: P.length + A.length + 1, work: 1, experience: 1, results: P.length + 1, wins: P.length + 1, 'work-sb': 2, 'work-mt': 3, 'work-bb': 4, 'work-kc': 5, 'work-bx': 6, ...Object.fromEntries(P.map((p, i) => [p.id, i + 1])) };
 // '/' and '/index.html' are the homepage; '/meant.html' (or '/meant') is a project; anything else is a normal link
 const parse = (url) => {
@@ -27,7 +27,7 @@ let view = null, busy = false;
 const dress = (to) => {
   const p = P.find((q) => q.id === to.id);
   document.body.classList.toggle('pg', Boolean(p));
-  document.title = p ? `${p.title} — Mruthulan` : to.kind === 'about' ? 'About — Mruthulan' : 'Mruthulan Senthil Nathan';
+  document.title = p ? (p.id === 'cue' ? `${p.title}, co-founded by ${ME}` : `${p.title} | ${ME}`) : to.kind === 'about' ? `About ${ME} | Co-founder of Cue Slides` : `${ME} | Co-founder of Cue Slides`;
   root.style.cssText = p ? `--bg:${p.c[2]};--c:${p.c[0]}` : '';
   $('[data-work]').href = `index.html#${p ? p.id : 'cue'}`;
   const back = $('.back'); back.hidden = to.kind === 'home'; back.href = `index.html${p ? `#${p.id}` : ''}`;
