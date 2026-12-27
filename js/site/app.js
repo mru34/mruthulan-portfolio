@@ -1,185 +1,105 @@
-// Opens the page the address names, and changes pages without leaving: the 3D stage stays, the words change around it.
-// Every page still has its own address, opens on its own, and works with back, forward and open in new tab.
-import { $, $$, getCore, keep3d, still, run, FAINT, spot } from './engine.js';
+// One studio for every page. A page is a set standing in it, so going to another page is a camera move: nothing is closed, reloaded or faded in.
+import { THREE, stage, sunlight, clamp, smooth, still } from './core.js';
+import { baked, room, mirror, smoothShade } from './studio.js';
+import { view, between } from './world.js';
+import * as T from './props.js';
+import * as B from './bits.js';
 import { home } from './home.js';
 import { project } from './project.js';
-import { about, ABOUT } from './about.js';
-import { P, A } from './data.js';
-import * as O from './objects.js';
-import './sound.js';
-import './film.js';
-import { homeMain, projectMain, projectStops, aboutMain, aboutWords } from './pages.js';
-const ME = 'Mruthulan Senthil Nathan', root = document.documentElement, main = $('main'), EASE = 'cubic-bezier(.3,.7,.1,1)', wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const homeStop = { '': 0, awards: P.length + 1, contact: P.length + A.length + 1, work: 1, experience: 1, results: P.length + 1, wins: P.length + 1, 'work-sb': 2, 'work-mt': 3, 'work-bb': 4, 'work-kc': 5, 'work-bx': 6, ...Object.fromEntries(P.map((p, i) => [p.id, i + 1])) };
-// '/' and '/index.html' are the homepage; '/meant.html' (or '/meant') is a project; anything else is a normal link
-const parse = (url) => {
-  const u = new URL(url, location.href), page = u.pathname.replace(/^\//, '').replace(/\.html$/, '');
-  if (u.origin !== location.origin) return null;
-  if (page === '' || page === 'index') return { kind: 'home', hash: u.hash.slice(1) };
-  if (page === 'about') return { kind: 'about' };
-  const p = P.find((q) => q.slug === page);
-  return p ? { kind: 'project', id: p.id, hash: u.hash.slice(1) } : null;
-};
-// the stop an address opens at: /#awards, /meant.html#press
-const stopOf = (to) => (to.kind === 'home' ? homeStop[to.hash] ?? 0 : to.kind === 'project' && to.hash ? Math.max(0, projectStops(to.id).stops.findIndex((s) => s.id === to.hash || s.html.includes(`id="${to.hash}"`))) : 0);
-getCore();   // throws if the browser gives no WebGL, before anything is touched: start.js then shows the plain page
-history.scrollRestoration = 'manual';
-let view = null, busy = false;
+import { PAGES, HOME, TITLE, world } from './words.js';
 
-const dress = (to) => {
-  const p = P.find((q) => q.id === to.id);
-  document.body.classList.toggle('pg', Boolean(p));
-  document.title = p ? (p.id === 'cue' ? `${p.title}, co-founded by ${ME}` : `${p.title} | ${ME}`) : to.kind === 'about' ? `About ${ME} | Co-founder of Cue Slides` : `${ME} | Co-founder of Cue Slides`;
-  root.style.cssText = p ? `--bg:${p.c[2]};--c:${p.c[0]}` : '';
-  $('[data-work]').href = `index.html#${p ? p.id : 'cue'}`;
-  const back = $('.back'); back.hidden = to.kind === 'home'; back.href = `index.html${p ? `#${p.id}` : ''}`;
-};
-function show(to, opts) {
-  const canvas = getCore().canvas, t = performance.now();
-  dress(to);
-  if (opts.quiet) {   // coming from another page: this one's words take the old one's place, round the same canvas
-    main.innerHTML = to.kind === 'home' ? homeMain() : to.kind === 'about' ? aboutMain() : projectMain(to.id);
-    $('#three', main).replaceWith(canvas); if (!opts.flaps) $('.flaps')?.remove();
-  }
-  // the anchors are for the plain page. Here the browser's own jump to one would nudge the scroll off its stop
-  $$('.say[id], .say [id]').forEach((el) => { el.id = ''; });
-  if (to.kind === 'home') view = { ...to, ...home(opts) };
-  else if (to.kind === 'about') view = { ...to, ...about(opts) };
-  else view = { ...to, ...project(to.id, { ...opts, onPast: onward }) };
-  if (opts.quiet) { const ms = performance.now() - t; usual = Math.min(usual, ms); heavy = ms > 150 && ms > usual * 3; }
-}
-// Scrolling on from a project's last stop opens the next one. Whatever is left of that push (a trackpad keeps sending for a
-// second or so) is spent there, so it does not also carry the new page past its first stop.
-async function onward() {
-  if (busy || view.kind !== 'project') return;
-  let last = performance.now(), size = 1e9;
-  const spend = (e) => { const t = performance.now(), d = Math.abs(e.deltaY), fresh = t - last > 160 || d > size * 1.5 + 4; last = t; size = d; if (busy || !fresh) e.preventDefault(); else removeEventListener('wheel', spend); };
-  addEventListener('wheel', spend, { passive: false });
-  await go(`${view.next.slug}.html`);
-  for (let i = 0; i < 25 && performance.now() - last < 160; i++) await wait(40);
-  removeEventListener('wheel', spend);
-}
+// an address on this site: which page, and which part of it. The old site's names for its parts still work
+const OLD = { work: 'cue', experience: 'cue', results: 'awards', wins: 'awards', 'work-sb': 'signalbridge', 'work-mt': 'meant', 'work-bb': 'bhai', 'work-kc': 'knowcad', 'work-bx': 'boss' }, folder = (u) => u.pathname.replace(/[^/]*$/, '');
+const read = (u) => { if (u.origin !== location.origin || folder(u) !== folder(location)) return null; const f = u.pathname.slice(folder(u).length).replace(/\.html$/, ''), sec = u.hash.slice(1); return f === '' || f === 'index' ? { key: 'home', sec: OLD[sec] || sec } : Object.hasOwn(PAGES, f) ? { key: f, sec } : null; };
+const first = read(new URL(location.href)) || { key: 'home', sec: '' }; T.ahead(first.key);
+const root = document.documentElement, H = Math.PI / 2, raf = () => new Promise(requestAnimationFrame), idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 500 }) : setTimeout(r, 24)));
+const { R, scene, cam } = stage(); cam.layers.enable(1); scene.fog = new THREE.Fog('#ffffff', 50, 90);
+// Sizes. The words are laid out for the screen with a phone's address bar showing (vh); the 3D is drawn for the screen without it (ch),
+// so nothing is measured or drawn again when the bar slides away, and no bare strip is left at the bottom.
+const probe = (h) => { const i = document.createElement('i'); i.style.cssText = `position:fixed;top:0;left:0;width:1px;height:100${h};visibility:hidden;pointer-events:none`; document.body.append(i); return i; }, short = probe('svh'), long = probe('lvh'), slim = matchMedia('(max-width:819px)');
+let vw = 1, vh = 1, ch = 1, tall = false; const size = () => { const was = [vw, vh, ch].join(); vw = root.clientWidth || innerWidth || vw; vh = short.offsetHeight || innerHeight || vh; ch = Math.max(vh, long.offsetHeight); tall = slim.matches; return was !== [vw, vh, ch].join(); }; size();
+let cur = null, front = null, trip = null, after = null, touched = 0;
 
-const play = (el, frames, o) => (el && !still.matches ? el.animate(frames, { easing: EASE, fill: 'backwards', ...o }) : null);
-// a copy of what is on screen, left behind to fade while the new page is already in place under it
-function ghost(els) {
-  const g = document.createElement('div'); g.className = 'ghost'; g.setAttribute('aria-hidden', 'true');
-  for (const el of els) { if (!el) continue; const c = el.cloneNode(true); c.inert = true; g.append(c); }
-  $$('[id]', g).forEach((n) => n.removeAttribute('id')); return g;
-}
-const now = () => $('.say.now'), nameOf = (say) => $('.nm', say || document.createElement('i'));
+/* ---------- making a set without anyone noticing: small pieces, and only when nothing else is going on ---------- */
+let mode = 'boot', slice = performance.now(), building = 0;
+const busy = () => trip || performance.now() - touched < 260, rest = async () => { if (mode === 'boot' || performance.now() - slice < (mode === 'rush' ? 6 : 4)) return; if (mode === 'rush') await raf(); else do await idle(); while (mode === 'quiet' && busy()); slice = performance.now(); };
+rest.now = () => mode === 'boot'; T.connect(R, () => wake(), rest);
 
-async function cross(change) {
-  const fade = { duration: 240, fill: 'both', easing: 'ease-in' }, left = [];
-  view.deck.exit();
-  for (const el of [now(), $('.idx'), ...$$('.ride')]) left.push(play(el, [{ opacity: el?.style.opacity || 1 }, { opacity: 0 }], fade));
-  left.push(play(now()?.firstElementChild, [{ translate: '0 0' }, { translate: '0 -36px' }], fade));
-  await wait(still.matches ? 0 : 270);
-  const amb = $('.amb'), light = ghost([amb]), was = $('canvas', amb), copy = $('canvas', light);
-  if (was) copy.getContext('2d').drawImage(was, 0, 0);
-  change(); left.forEach((f) => f?.cancel());
-  $('.amb').append(light);
-  if (!still.matches) view.deck.lift(0.67);
-  [...(now()?.firstElementChild.children || [])].forEach((el, k) => play(el, [{ opacity: 0, translate: '0 26px' }, { opacity: 1, translate: '0 0' }], { duration: 620, delay: 90 + k * 55 }));
-  play($('.idx'), [{ opacity: 0 }, { opacity: $('.idx').style.opacity || 1 }], { duration: 500, delay: 200 });
-  const dim = play(light, [{ opacity: 1 }, { opacity: 0 }], { duration: 760, fill: 'both', easing: 'ease-in-out' });
-  await Promise.all([dim?.finished, wait(still.matches ? 0 : 760)]); light.replaceWith();
-}
-// within a page: next door is a glide; further away goes straight there
-async function jump(n) {
-  if (busy) return; const d = view.deck; if (n > d.open) { await d.reach(n); if (view.deck !== d || busy) return; }
-  const far = Math.abs(n - d.p);
-  if (far < 1.3) { d.to(n); return; }
-  busy = true; try { await cross(() => d.hop(n)); } finally { busy = false; }
-}
+/* ---------- the studio ---------- */
+const [day, warm] = await Promise.all([baked('assets/studio/light-day.png'), baked('assets/studio/light-gold.png'), B.glyphs()]); scene.environment = day;
+const sun = sunlight(scene, [-9, 21, 6], 1.6, 18, 2048), BG = room(scene), M = mirror(R, scene, cam); sun.shadow.camera.far = 80; scene.add(sun.target);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), smoothShade(new THREE.ShadowMaterial({ color: '#0a2a78', opacity: 0.26 }))); floor.rotation.x = -H; floor.receiveShadow = true; floor.renderOrder = -3; floor.layers.set(1); floor.raycast = () => {}; floor.frustumCulled = false; scene.add(floor);
+const S = { R, scene, cam, rest, wake: () => wake(), x: 0, y: 0, get vw() { return vw; }, get vh() { return vh; }, get ch() { return ch; }, get tall() { return tall; },
+  // the page that was opened has its words in the HTML already; another page's are made here, from the same strings
+  words(key) { let e = document.querySelector(`.world[data-key="${key}"]`); if (!e) { e = document.createElement('div'); e.className = `world ${key === 'home' ? 'home' : 'page'}`; e.dataset.key = key; e.innerHTML = world(key); } return e; } }, worlds = new Map(); let begin, queue = new Promise((r) => (begin = r)); // the words are on screen before the heavy work starts
 
-let usual = Infinity, heavy = false;
-async function go(url, { push = true, stop } = {}) {
-  const to = parse(url), from = view; if (!to || busy) return;
-  const start = stop ?? stopOf(to);
-  // AdBlock leaves another set of styles behind with every new address (engine.js, spot). Once that makes changing pages slow, the next page
-  // is opened with a real load, which starts from nothing again
-  if (push && heavy) { location.href = url; return; }
-  const id = push ? Date.now() : spot.id, title = document.title; spot.id = id;
-  busy = true;
-  try {
-    // the same object is on stage in both: it stays where it is, only the words change
-    const held = (from.kind === 'home' && to.kind === 'project' && from.held(to.id) && start === 0) || (from.kind === 'project' && to.kind === 'home' && from.atStart() && homeStop[from.id] === start);
-    const nextOne = from.kind === 'project' && to.kind === 'project' && from.atEnd() && from.next.id === to.id;
-    if (held || nextOne) {
-      const say = now(), nm = nameOf(say), box = nm.getBoundingClientRect(), theme = held ? '' : [...$('.amb').children].at(-1), left = ghost([say, $('.idx')]), light = theme ? ghost([theme]) : null;
-      const ghostName = $('.nm', left); ghostName.style.visibility = 'hidden';
-      if (held && from.kind === 'project') left.className += ` f-${from.id}`;
-      left.lastChild.style.font = getComputedStyle($('.idx')).font;
-      from.leave(); show(to, { start, quiet: true });
-      if (light) { light.firstChild.style.opacity = 1; $('.amb').append(light); }
-      $('.stage').append(left);
-      const into = now(), name = nameOf(into), b = name.getBoundingClientRect();
-      play(name, [{ transform: `translate(${box.left - b.left}px,${box.top - b.top}px) scale(${box.height / b.height})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: nextOne ? 900 : 700 });
-      [...into.firstElementChild.children].filter((el) => el !== name).forEach((el, i) => play(el, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 130 + i * 55 }));
-      play($('.idx'), [{ opacity: 0 }, { opacity: $('.idx').style.opacity || 1 }], { duration: 500, delay: 200 });
-      if (nextOne) view.deck.lift(0.67);
-      const out = play(left, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'both', easing: 'ease-out' });
-      const dim = light && play(light, [{ opacity: 1 }, { opacity: 0 }], { duration: 800, fill: 'both', easing: 'ease-in-out' });
-      await Promise.all([out?.finished, dim?.finished, wait(still.matches ? 0 : 750)]); left.remove(); light?.remove();
-    } else {
-      // anywhere else: what is on stage leaves the way it would if you scrolled on, and the next page arrives from below,
-      // while one light turns into the other. Nothing goes blank in between.
-      await cross(() => { from.leave(); show(to, { start, quiet: true, flaps: false }); });
-    }
-    main.focus({ preventScroll: true });
-  } finally {
-    // the address changes once everything has landed, so what extensions do about it is not seen
-    if (push) { const next = document.title; document.title = title; history.pushState({ id, stop: start }, '', url); document.title = next; }
-    busy = false;
-  }
-  const mine = view; mine.ready.then(() => wait(250)).then(() => { if (view === mine) return mine.deck.done(); });
-}
+const make = (key) => { let W = worlds.get(key); if (W) return W; W = key === 'home' ? home(S) : project(S, key); W.key = key; W.done = false; W.used = performance.now(); worlds.set(key, W); W.el.classList.add('aside'); W.el.inert = true; if (!W.el.isConnected) document.body.append(W.el); W.g.visible = false; scene.add(W.g); W.measure(vw, vh, tall); W.place(0); building++; W.job = queue = queue.then(() => prepare(W)).catch((e) => console.error(String(e.stack || e))).then(() => { building--; }); return W; };
+async function prepare(W) { const n = T.READY.length; T.making(W.key); T.ahead(W.key); await W.build(); T.GOLD.forEach((m) => (m.envMap = warm)); const jobs = []; for (const c of [...W.g.children]) { await rest(); jobs.push(R.compileAsync(c, cam, scene)); } await Promise.all(jobs); const pics = Promise.all(T.READY.slice(n)), wait = (t) => new Promise((r) => setTimeout(r, t)); await Promise.race([pics, wait(6000)]); T.landed(); await heat(W.g); W.done = true; wake(); }
+// draw every piece once where nobody sees it, so the graphics chip has it all before it is needed
+const HOT = 7, tiny = new THREE.WebGLRenderTarget(16, 16), eye = new THREE.PerspectiveCamera(28, 1, 0.1, 400); tiny.isXRRenderTarget = true; tiny.texture.colorSpace = THREE.SRGBColorSpace; eye.layers.set(HOT); eye.position.set(0, 30, 60); sun.layers.enable(HOT);
+async function heat(g) { const all = []; g.traverse((o) => (o.isMesh || o.isSprite) && all.push(o)); while (all.length) { await rest(); const lot = all.splice(0, mode === 'boot' ? all.length : 5), hid = []; for (const o of lot) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; o.layers.enable(HOT); for (let q = o; q; q = q.parent) if (!q.visible) { q.visible = true; hid.push(q); } } R.setRenderTarget(tiny); R.render(scene, eye); R.setRenderTarget(null); hid.forEach((q) => (q.visible = false)); for (const o of lot) { o.frustumCulled = o.userData.fc; o.layers.disable(HOT); } } }
+const drop = (W) => { worlds.delete(W.key); W.el.remove(); scene.remove(W.g); const m = new Set(), t = new Set(); W.g.traverse((o) => { o.geometry?.dispose(); o.isInstancedMesh && o.dispose(); [o.material].flat().forEach((x) => x && m.add(x)); }); m.forEach((x) => { for (const k in x) if (x[k]?.isTexture && x[k] !== day && x[k] !== warm) t.add(x[k]); x.dispose(); }); t.forEach((x) => x.dispose()); for (const l of [T.PAPERS, T.GOLD]) for (let i = l.length; i--; ) if (m.has(l[i])) l.splice(i, 1); for (let i = T.UNDER.length; i--; ) if (m.has(T.UNDER[i].material)) T.UNDER.splice(i, 1); };
+const tidy = () => { const keep = new Set([cur.key, 'home', ...cur.wants()]), l = [...worlds.values()].filter((W) => W.done && !keep.has(W.key)).sort((a, b) => a.used - b.used); let n = [...worlds.keys()].filter((k) => k !== 'home').length; while (l.length && n > (tall ? 2 : 4)) { drop(l.shift()); n--; } };
+setInterval(() => { if (mode !== 'quiet' || busy() || building || document.hidden) return; const k = cur.wants().find((k) => !worlds.has(k)); if (k) make(k); else tidy(); }, 180);
 
-document.addEventListener('click', (e) => { const t = e.target.closest('[data-to]'); if (t) { e.stopPropagation(); jump(+t.dataset.to); } }, true);
-document.addEventListener('click', (e) => {
-  const a = e.target.closest('a[href]'), to = a && parse(a.href);
-  if (!to || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
-  e.preventDefault();
-  if (to.kind === 'home' && view.kind === 'home') { jump(homeStop[to.hash] ?? 0); return; }
-  if (to.kind === view.kind && view.id === to.id) return;
-  go(a.href);
-});
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && view.kind !== 'home' && !e.defaultPrevented) go($('.back').href); });
-addEventListener('popstate', async (e) => { while (busy) await wait(40); const to = parse(location.href); if (!to || (to.kind === view.kind && to.id === view.id)) return; spot.id = e.state?.id ?? 0; go(location.href, { push: false, stop: spot.at.get(spot.id) ?? e.state?.stop }); });
+/* ---------- the camera and the light, from the numbers of the page in view ---------- */
+const V = view();
+const apply = (v) => { cam.position.set(v.x + Math.sin(v.yaw) * Math.cos(v.el) * v.d, v.y + Math.sin(v.el) * v.d, v.z + Math.cos(v.yaw) * Math.cos(v.el) * v.d); cam.up.set(-Math.sin(v.yaw) * Math.sin(v.el), Math.cos(v.el), -Math.cos(v.yaw) * Math.sin(v.el)); cam.lookAt(v.x, v.y, v.z); cam.near = v.d * v.near; cam.far = v.d * v.far; cam.aspect = vw / vh;
+  cam.updateProjectionMatrix(); const P = cam.projectionMatrix.elements, r = vh / ch; P[8] = -v.sx; P[5] *= r; P[9] = -v.sy * r - (1 - r); /* the picture is as tall as ch, but framed for the top vh of it */ cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(); scene.fog.near = v.d * v.f0; scene.fog.far = v.d * v.f1;
+  BG.edge.value.copy(v.edge); BG.lit.value.copy(v.lit); BG.inv.value.copy(cam.projectionMatrixInverse); BG.cw.value.copy(cam.matrixWorld); BG.ro.value.copy(cam.position); BG.at.value.set(v.x, v.y * 0.9, v.z); BG.size.value = v.d * 0.47; BG.glow.value = v.glow; scene.fog.color.copy(v.edge).lerp(v.lit, 0.3);
+  sun.intensity = v.sun; scene.environmentIntensity = v.env; T.PAPERS.forEach((m) => (m.emissiveIntensity = v.paper)); floor.material.opacity = v.floor; sun.target.position.set(v.x, 0, v.z); sun.position.set(v.x + v.ox, 21, v.z + v.oz); sun.shadow.radius = v.rad; const q = sun.shadow.camera; q.left = -v.box; q.right = v.box; q.top = v.box; q.bottom = -v.box; q.updateProjectionMatrix();
+  if (v.dark !== apply.dark) { apply.dark = v.dark; root.classList.toggle('dark', v.dark); } M.u.power.value = v.mir; };
 
-main.tabIndex = -1;
-const first = parse(location.href) || { kind: 'home', hash: '' };
-const start = spot.at.get(spot.id) ?? history.state?.stop ?? stopOf(first);
-// The first load. The page can be used as soon as its first two objects are here (engine.js lets it grow from there); the
-// line at the bottom shows only while there is nothing to scroll to yet.
-const bar = document.createElement('div'); let steps = 0;
-bar.className = 'load'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Loading'); document.body.append(bar); root.classList.add('filling');
-show(first, { start, onStep() { bar.style.setProperty('--done', Math.min(1, 0.06 + 0.47 * ++steps)); } });
-if (start) view.deck.to(start);
-// everything after that happens in the pauses: only once nothing has moved for a moment
-// calm(900): and only once nobody has touched anything for that long. A gap between two pushes of the wheel is not a pause
-let touched = 0; for (const t of ['wheel', 'touchmove', 'keydown', 'pointerdown', 'scroll']) addEventListener(t, () => { touched = performance.now(); }, { passive: true, capture: true });
-const calm = async (ms = 0) => { let n = 0; while (n < 3 || performance.now() - touched < ms) { await wait(30); n = view.deck.moving || busy || document.hidden ? 0 : n + 1; } };
-// Last, one of each kind of thing the other pages show is painted once, unseen (on a project page, only what the next project needs): each project's opening words a little off their size, the way they arrive, and About's.
-async function rehearse() {
-  const mine = view, home = first.kind === 'home';
-  const pics = ['', 'tablet', 'phones'].map((k) => `<div class="ride"><div class="pics ${k}"><img class="on" src="assets/site/f-meant-shot-1.webp" alt=""></div></div>`), did = ['meant', 'boss', 'signalbridge', 'knowcad'].map((k) => `<div class="f-${k}"><div class="did now"><h2>What I built</h2><ul><li style="--k:#e6c765"><span>Aa</span></li></ul></div></div>`);
-  const opening = P.map((q) => `<div class="f-${q.id}"><div class="say now first" style="transform:translateY(9.5px) scale(.97)"><div>${projectStops(q.id).stops[0].html}</div></div></div>`), told = aboutWords.map((t) => `<div class="say now f-about" style="transform:translateY(9.5px)"><div>${t}</div></div>`);
-  for (const piece of home ? [...opening, ...told, pics.join(''), did.join(''), null] : [null, ...opening]) {
-    await calm(900); if (view !== mine) return;
-    const el = document.createElement('div'); el.className = 'pg ahead'; el.setAttribute('aria-hidden', 'true'); el.inert = true; el.style.cssText = `position:absolute;inset:0;opacity:${FAINT};pointer-events:none`;
-    if (piece) el.innerHTML = piece; else el.append(ghost([$('.amb'), now()]));
-    $('.stage').append(el); await Promise.all($$('.pics img', el).map((i) => i.decode().catch(() => {}))); for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r)); el.replaceWith();
-  }
-}
-// Cue's film is the biggest file, so it is asked for once the page's own objects are here
-const film = $('#film');
-const roll = async () => { await calm(300); film.preload = 'auto'; film.src = film.dataset.src; if (film.paused) run(film, view.kind === 'home' && view.deck.p < 1.6); await Promise.race([wait(4000), new Promise((r) => { film.addEventListener('canplay', r, { once: true }); })]); await wait(120); };
-// then what the other pages stand on, so going there has nothing left to build
-const others = () => Promise.all([...P.map((p) => [p.make, () => O[p.make](film)]), ...A.map((q) => [`award-${q.k}`, () => O.award(q.k)]), ...ABOUT].map(([name, make]) => keep3d(name, make).catch(() => {})));
-// one file that never comes must not keep the rest waiting
-const whole = first.kind === 'home' ? others() : view.ready.catch((e) => { console.error(e); }).then(others);
-// the page's own stops are painted ahead (engine.js, done) before anything else is fetched: they are what comes next
-window.__ready = Promise.race([view.ready.catch(() => {}), wait(12000)]).then(() => view.deck.done()).then(() => Promise.race([whole, wait(12000)])).then(roll).then(rehearse).catch((e) => { console.error(e); }).then(() => { window.__whole = true; bar.remove(); });
-window.__go = go;
+/* ---------- going to another page ---------- */
+const TV = Math.tan((cam.fov * Math.PI) / 360), half = (v) => TV * v.d * (vw / vh) * (1 + Math.abs(v.sx)), ys = (() => { try { return JSON.parse(sessionStorage.getItem('ys')) || {}; } catch { return {}; } })(); let id = history.state?.id ?? 0;
+const URLS = (key) => (key === 'home' ? './' : `${key}.html`), back = document.querySelector('.back');
+const show = (W, y) => { if (front && front !== W) { front.el.classList.add('aside'); front.el.inert = true; } front = W; W.el.classList.remove('aside'); W.el.inert = false; root.classList.toggle('at-home', W.key === 'home'); const m = W.el.querySelector('main'); document.getElementById('main')?.removeAttribute('id'); m.id = 'main'; m.tabIndex = -1; back.href = `index.html${HOME.filter((p) => p[4] === W.key).map((p) => `#${p[0]}`).join('')}`; W.measure(vw, vh, tall); if (y !== null) scrollTo({ top: y, behavior: 'instant' }); };
+function go({ key, sec = '', y = null, push = true }) {
+  if (trip) { after = { key, sec, y, push }; return; } if (key === cur.key) { scrollTo({ top: y ?? cur.top(sec), behavior: still || y !== null ? 'auto' : 'smooth' }); return; }
+  const to = make(key), from = cur; to.used = performance.now(); if (!to.done) mode = 'rush'; to.measure(vw, vh, tall); y ??= to.top(sec); to.place(y); ys[id] = scrollY; if (push) { id++; history.pushState({ id }, '', URLS(key)); }
+  // the new set stands beside this one, on the side the words were, far enough that neither is ever in the other's picture
+  to.away = from.away = true; from.step(0.001, null, 0, 0); to.step(0.001, null, 0, 0); const fixed = to.key === 'home' ? to : from, free = to.key === 'home' ? from : to, a = fixed.view, side = (from.key === 'home' || to.key === 'home' ? a.sx > 0.05 : 0) ? -1 : 1, D = (half(from.view) + half(to.view) + 4) * (to.done ? 1 : 2), ang = a.yaw * 0.5; free.g.position.x += a.x + side * D * Math.cos(ang) - free.view.x; free.g.position.z += a.z - side * D * Math.sin(ang) - free.view.z;
+  trip = { from, to, y, at: performance.now(), t: 0, e: 0, v: 0, swapped: false, shown: false }; root.classList.add('going'); root.style.cursor = ''; wake(); }
+// a set that was not built beforehand is built first, for up to half a second, with the camera still: building during the move made it jerk
+const travel = (dt) => { const t = trip, end = t.to.done ? 1 : 0.5; if (!t.t && !t.to.done && performance.now() - t.at < 550) return; t.t += dt; if (still) t.e = t.to.done && t.t > 0.2 ? 1 : 0; else { const g = end * smooth(t.t / 0.34), k = after ? 9 : 6.2, x = t.e - g, q = Math.exp(-k * dt), j = (t.v + k * x) * dt; t.e = g + (x + j) * q; t.v = (t.v - k * j) * q; }
+  t.to.g.visible = t.to.done; if (t.to.done && mode === 'rush') mode = 'quiet'; if (!t.swapped && t.t > 0.17) { t.swapped = true; show(t.to, t.y); } if (t.swapped && !t.shown && t.e > 0.82) { t.shown = true; root.classList.remove('going'); }
+  if (t.shown && 1 - t.e < (after ? 0.006 : 3e-4)) { t.from.g.visible = false; t.from.away = t.to.away = false; cur = t.to; trip = null; document.title = cur.title; /* not during the move: Chrome redraws its tab for it, and that costs frames */ touched = performance.now(); if (after) { const n = after; after = null; go(n); } } };
+addEventListener('click', (e) => { const l = e.target.closest?.('a[href]'); if (l?.matches('.skip')) { e.preventDefault(); document.getElementById('main').focus({ preventScroll: true }); return; } if (!l || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || l.target || !cur) return; const to = read(new URL(l.href)); if (!to) return; e.preventDefault(); go(to); });
+for (const n of ['pointerover', 'focusin', 'touchstart']) addEventListener(n, (e) => { const l = cur && mode !== 'boot' && e.target.closest?.('a[href]'), to = l && !l.target && read(new URL(l.href)); if (to && !worlds.has(to.key) && !building) make(to.key); }, { passive: true });
+history.scrollRestoration = 'manual'; addEventListener('popstate', (e) => { const to = read(new URL(location.href)); if (!to || !cur) return; ys[id] = scrollY; id = e.state?.id ?? 0; go({ ...to, y: ys[id] ?? null, push: false }); });
+addEventListener('pagehide', () => { ys[id] = scrollY; try { sessionStorage.setItem('ys', JSON.stringify(ys)); } catch { /* no storage */ } });
+// Scrolling on past the end of a project opens the next one. It takes a new push once the end has been on screen for a moment, so running into it never does
+let ended = 0, pushed = 0, wheel = 0, armed = false, thumb = null; const end = () => { const e = cur && !trip && mode !== 'boot' && cur.next && scrollY >= root.scrollHeight - innerHeight - 3; if (!e) ended = 0; else ended ||= performance.now(); return e && performance.now() - ended > 450; }, onward = () => { armed = false; pushed = 0; ended = 0; thumb = null; go({ key: cur.next }); };
+addEventListener('scroll', end, { passive: true }); addEventListener('wheel', (e) => { const n = performance.now(), gap = n - wheel; wheel = n; if (gap > 900) pushed = 0; if (gap > 160) armed = end(); if (e.deltaY <= 0) armed = false; if (!armed || e.ctrlKey) return; pushed += e.deltaY * (e.deltaMode ? 33 : 1); if (pushed > 160) onward(); }, { passive: true });
+addEventListener('touchstart', (e) => { thumb = e.touches.length === 1 && end() ? e.touches[0].clientY : null; }, { passive: true }); addEventListener('touchend', (e) => { if (thumb !== null && thumb - e.changedTouches[0].clientY > 80 && end()) onward(); thumb = null; }, { passive: true });
+addEventListener('keydown', (e) => { if (!cur || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,dialog')) return; if (e.key === 'Escape' && cur.key !== 'home') go(read(new URL(back.href))); else if (/^(ArrowDown|PageDown)$/.test(e.key) && end()) { e.preventDefault(); onward(); } });
+
+/* ---------- the loop: only runs while something moves ---------- */
+let running = false, last = 0, tx = 0, ty = 0, slow = 0.016; const wake = () => { if (!running && cur) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
+function draw(dt) { let live = false; if (trip) { live = true; travel(dt); } const l = trip ? [trip.from, trip.to] : [cur]; for (const W of l) if (W.step(dt, W === front && !(trip && !trip.swapped) ? scrollY : null, tx, ty)) live = true; if (trip) between(V, trip.from.view, trip.to.view, trip.e, 0.16); else between(V, cur.view, cur.view, 0); apply(V); for (const W of l) W.after?.(); M.mesh.visible = M.on !== false; if (M.mesh.visible) M.draw(); R.render(scene, cam); return live; }
+function frame(now) { if (!cur) { running = false; return; } const t0 = performance.now(), dt = clamp((now - last) / 1000, 0.001, 0.045); last = Math.max(last, now); const live = draw(dt); if (window.__log) { __log.push(now); window.__js?.push(performance.now() - t0); }
+  if (mode === 'quiet' && !building) { slow += (dt - slow) * 0.04; if (slow > 0.023 && cur.st.open > 5) { if (M.on !== false) M.on = false; else if (R.getPixelRatio() > 0.8) { sharp *= 0.82; fill(); } slow = 0.016; } } if (live) requestAnimationFrame(frame); else running = false; }
+let sharp = 1; const fill = () => { R.setPixelRatio(Math.max(0.8, Math.min(devicePixelRatio, tall ? 2 : 1.6) * sharp)); R.setSize(vw, ch, false); }; // sharp: a slow computer gets a slightly softer picture instead of a jerky one
+let dpr = devicePixelRatio; const lay = () => { worlds.forEach((W) => W.measure(vw, vh, tall)); wake(); }, measure = () => { if (!size() && dpr === devicePixelRatio) return; dpr = devicePixelRatio; fill(); lay(); };
+
+/* ---------- hands ---------- */
+const far = (e) => { S.x = (e.clientX / vw) * 2 - 1; S.y = 1 - (e.clientY / ch) * 2; }; const hand = (n) => (e) => { if (!cur || trip) return; far(e); cur[n]?.(e); };
+addEventListener('pointerdown', hand('down')); addEventListener('pointerup', hand('up')); addEventListener('pointercancel', hand('up')); addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { far(e); tx = S.x; ty = S.y; } hand('move')(e); wake(); }, { passive: true }); root.addEventListener('pointerleave', () => { tx = ty = 0; wake(); });
+addEventListener('scroll', () => { touched = performance.now(); wake(); }, { passive: true }); addEventListener('wheel', () => { touched = performance.now(); }, { passive: true }); addEventListener('resize', measure); R.domElement.addEventListener('webglcontextrestored', () => wake());
+
+/* ---------- opening ---------- */
+// The first time Chrome paints a new kind of text, line or button it stops for a fifth of a second. So everything the pages are made of
+// is painted once while the page is still loading, all but invisible, and not when somebody scrolls to it.
+const rehearse = () => { const d = document.createElement('div'); d.className = 'warm'; d.inert = true; d.setAttribute('aria-hidden', 'true'); for (const [k, c] of [['home', 'home'], [first.key === 'home' ? 'meant' : first.key, 'page']]) { const e = document.createElement('div'); e.className = c; e.innerHTML = world(k); for (const x of e.querySelectorAll('img')) x.remove(); for (const x of e.querySelectorAll('[id]')) x.removeAttribute('id'); e.querySelectorAll('li').forEach((x, i) => i % 2 && x.classList.add('on')); for (const x of e.querySelectorAll('.t,.nx,.mail,.lead')) d.append(Object.assign(document.createElement('div'), { className: c })), d.lastChild.append(x); } const h = document.querySelector('header').cloneNode(true); d.append(h); for (const x of document.querySelectorAll('.world .dots')) d.append(x.cloneNode(true)); document.body.append(d); return d; };
+// later, once nobody has touched the page for half a second, the same words come and go and the lists change colour, as they do while scrolling: Chrome then patches pictures it already has, which it prepares separately (a stop of 0.1 s). Not while loading, when too few frames are drawn for that to happen; and in front of the 3D (.warm in site.css), or Chrome skips what nobody could see
+const patch = (d) => { if (performance.now() - touched < 500 || trip || document.hidden) return void setTimeout(patch, 250, d);
+  // one page's words only: with more on top of each other nearly everything changes, and Chrome starts the picture again instead
+  for (const x of [...d.children]) if (x.className !== 'page' || !x.querySelector('.t')) x.remove(); const li = d.querySelectorAll('li'), parts = [...d.children].map((x) => x.firstChild), at = touched; li.forEach((x) => (x.style.transition = 'none')); document.body.append(d); let n = 0;
+  const flip = () => { if (++n > 16 || touched !== at) { d.remove(); if (n <= 16) patch(d); return; } if (n % 2) li.forEach((x, i) => x.classList.toggle('on', (i + (n >> 1)) % 2 === 0)); else parts.forEach((x, i) => (x.style.visibility = (i + n / 2) % 3 ? 'visible' : 'hidden')); setTimeout(() => requestAnimationFrame(flip), 40); }; requestAnimationFrame(flip); };
+const fonts = Promise.all(['400', '500', '600'].map((w) => document.fonts.load(`${w} 20px "Instrument Sans"`))).catch(() => {}); let scrolled = false; const moved = () => { scrolled = true; }; for (const n of ['wheel', 'touchmove', 'keydown']) addEventListener(n, moved, { once: true, passive: true });
+const me = make(first.key), y0 = history.state && ys[id] ? ys[id] : first.sec ? me.top(first.sec) : null; front = null; show(me, y0 === null || (scrolled && scrollY > 40) ? null : y0); document.title = me.title; try { history.replaceState({ id }, ''); } catch { /* not allowed here */ }
+// until the 3D is there the words still come and go with the scroll
+const follow = () => { me.place(scrollY); root.classList.toggle('dark', me.view.dark); }; follow(); addEventListener('scroll', follow, { passive: true }); fill(); const shown = fonts.then(() => { lay(); return rehearse(); }); await Promise.race([raf(), new Promise((r) => setTimeout(r, 150))]); begin();
+await me.job; removeEventListener('scroll', follow); cur = me; cur.g.visible = true; cur.place(scrollY); draw(0.016); wake(); requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add('ready'); mode = 'quiet'; touched = performance.now(); shown.then((d) => setTimeout(() => { d.remove(); patch(d); }, 250)); }));
+// for the tests in tests/browser, on the local server only
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { window.__d = { R, scene, cam, M, sun, BG, T, worlds, make, go, V, draw, get st() { return cur.st; }, get cur() { return cur; }, get trip() { return trip; }, get mode() { return mode; } }; for (const k of ['C', 'fit', 'TR', 'named', 'DO', 'TAP', 'set', 'L', 'secT', 'jump', 'O', 'P', 'pick', 'WIDE', 'parts', 'spin', 'hx', 'loop']) Object.defineProperty(__d, k, { get: () => cur.debug[k] }); }

@@ -1,4 +1,4 @@
-// Prints the markup of every page as JSON, for design/build_site.py to put in the HTML files.
-import { homeMain, projectMain, aboutMain } from '../js/site/pages.js';
-import { P } from '../js/site/data.js';
-process.stdout.write(JSON.stringify({ home: homeMain(), about: aboutMain(), projects: P.map((p) => ({ id: p.id, slug: p.slug, title: p.title, c: p.c, html: projectMain(p.id) })) }));
+// Prints the inside and the title of every page as JSON, for design/build_site.py to put in the HTML files.
+import { world, TITLE, PAGES, HOME } from '../js/site/words.js';
+const page = (key) => [key, { title: TITLE[key], html: world(key).replace('<main>', '<main id="main" tabindex="-1">') }];
+process.stdout.write(JSON.stringify({ ...Object.fromEntries(['home', ...Object.keys(PAGES)].map(page)), projects: HOME.map(([id, title, , , slug]) => ({ id, slug, title })) }));
