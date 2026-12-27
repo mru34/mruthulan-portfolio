@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Build every page of the site.
 
-    python design/build_site.py        (needs Node 20 or newer: the page markup comes from js/site/pages.js)
+    python design/build_site.py        (needs Node 20 or newer: the page markup comes from js/site/words.js)
 
 Writes index.html, the six project pages, about.html, privacy.html, 404.html, llms.txt and sw.js, then stamps the
 CSS and JS links (stamp_assets.py). Never edit the generated HTML.
 
-What the pages say is in js/site/data.js (projects and awards) and js/site/pages.js (everything else). The browser
-uses the same two files to change page without a reload, so the HTML and the live page cannot differ. Titles,
-descriptions and what search engines read are here.
+What the pages say, and their titles, are in js/site/words.js. The browser uses the same file to change page without a
+reload, so the HTML and the live page cannot differ. Descriptions and what search engines read are here.
 """
 import html
 import re
@@ -68,7 +67,7 @@ _MARKUP = None
 
 
 def markup():
-    """The inside of every page, from js/site/pages.js (through design/prerender.mjs)."""
+    """The inside and the title of every page, from js/site/words.js (through design/prerender.mjs)."""
     global _MARKUP
     if _MARKUP is None:
         out = subprocess.run(['node', str(ROOT / 'design' / 'prerender.mjs')], cwd=ROOT, capture_output=True, check=True)
@@ -87,6 +86,14 @@ def og_image(path):
     return f"{SITE}/assets/og/{card.name}?v={hashlib.sha1(card.read_bytes()).hexdigest()[:8]}"
 
 
+WORKER = 'js/pics.js'   # runs beside the page (new Worker), so it is not one of its modules
+
+
+def stamped(rel):
+    """The address of a file with a hash of its contents, so a release never mixes with an old copy."""
+    return f"{rel}?v={hashlib.sha1((ROOT / rel).read_bytes().replace(b'\r\n', b'\n')).hexdigest()[:8]}"
+
+
 def module_map():
     """The site's ES modules. Every module URL carries a hash of the file's contents (?v=…), so a browser
     never mixes modules from two releases (GitHub Pages lets them be cached for ten minutes)."""
@@ -94,7 +101,7 @@ def module_map():
     imports = {}
     for f in sorted((ROOT / 'js').rglob('*.js')):
         rel = f.relative_to(ROOT).as_posix()
-        if rel in ('js/script.js', 'js/analytics.js'):
+        if rel in ('js/script.js', 'js/analytics.js', WORKER):
             continue
         h = hashlib.sha1(f.read_bytes().replace(b'\r\n', b'\n')).hexdigest()[:8]
         imports[f'./{rel}'] = f'./{rel}?v={h}'
@@ -110,18 +117,15 @@ STARTUP_MODULES = ['js/site/start.js', 'js/site/app.js']
 STATIC_IMPORT = re.compile(r"""(?:^|[;\s}])(?:import|export)\s*(?:[^'"()]*?\sfrom\s*)?['"]([^'"]+)['"]""")
 
 
-def early_pictures(page):
-    """The 3D's pictures, asked for from the page's first line rather than once the scripts have run (js/3d/textures.js
-    picks them up). The homepage asks for all of them, any other page for its own."""
-    source = (ROOT / 'js/site/objects.js').read_text(encoding='utf-8')
-    named = re.findall(r"'([a-z]+[0-9]*-?[a-z0-9-]*)'", source) + [f'cue60-{i}' for i in range(5)] + [f'bx-card-{i}' for i in (1, 3, 4, 5)]
-    paths = [f'assets/{d}/{n}.webp' for n in dict.fromkeys(named) for d in ('3d', 'site') if (ROOT / f'assets/{d}/{n}.webp').exists()]
-    own = {'cue': ('cue60',), 'signalbridge': ('sb-',), 'meant': ('mt-',), 'bhai': ('bb-',), 'knowcad': ('kc-',), 'boss': ('bx-',), 'about': ('me', 'booth', 'bb-', 'cue60')}.get(
-        next((q['id'] for q in PROJECTS if page == f"{q['slug']}.html"), page.removesuffix('.html')))
-    first = lambda p: not p.split('/')[-1].startswith('cue60')
-    paths = sorted((p for p in paths if own is None or p.split('/')[-1].startswith(own)), key=first)
-    return ('\n  <script>if(!document.documentElement.classList.contains("plain")){window.__got={};for(const u of ' + json.dumps(paths, separators=(',', ':'))
-            + '){(__got[u]=fetch(u,{priority:"low"}).then(r=>{if(!r.ok)throw Error(u);return r.blob()}).then(b=>createImageBitmap(b,{imageOrientation:"flipY",premultiplyAlpha:"none"}))).catch(()=>{})}}</script>')
+def early_pictures(key):
+    """The page's finished pictures, asked for from its first lines rather than once the scripts have run. Three workers
+    fetch and unpack them (js/pics.js), and js/site/props.js picks up the answers: __ask asks for one, __soon has what was asked."""
+    baked = json.loads(re.search(r'BAKED = (\{.*\});', (ROOT / 'js/site/baked.js').read_text(encoding='utf-8')).group(1))
+    files = list(dict.fromkeys(v[0] for k, v in baked.items() if k.startswith(f'{key}/')))
+    return ("{const crew=[1,2,3].map(()=>new Worker('" + stamped(WORKER) + "')),wait=new Map;let n=0;for(const w of crew)w.onmessage=({data:d})=>{const [y,x]=wait.get(d.n);wait.delete(d.n);d.bad?x(d.bad):y(d)};"
+            "window.__ask=f=>new Promise((y,x)=>{wait.set(n,[y,x]);crew[n%3].postMessage({n:n++,u:new URL(`assets/studio/baked/${f}.webp`,document.baseURI).href})});"
+            "for(const [u,a] of [['letters.json','fetch'],['light-day.png','image'],['light-gold.png','image']]){const l=document.createElement('link');l.rel='preload';l.as=a;l.href='assets/studio/'+u;if(a==='fetch')l.crossOrigin='';document.head.append(l)}"
+            "window.__soon={};if(!window.__bake)for(const f of " + json.dumps(files, separators=(',', ':')) + ")(__soon[f]=__ask(f)).catch(()=>{})}")
 
 
 def startup_modules(imap):
@@ -147,11 +151,20 @@ def startup_modules(imap):
 CAN_3D = ("(()=>{const c=navigator.connection,d=navigator.deviceMemory;if('WebGL2RenderingContext' in window&&!(c&&c.saveData)"
           "&&!(typeof d==='number'&&d<2)&&window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')"
           "&&!/[?&]plain\\b/.test(location.search))document.documentElement.classList.remove('plain')})()")
-FONTS = ('archivo-latin', 'atkinson-hyperlegible-400-latin', 'atkinson-hyperlegible-700-latin')
+FONTS = ('instrument-sans-latin',)
+# The words show as soon as their font is there (or after 0.9 s without it), before any script file has arrived. A page that is
+# come back to is put where it was left.
+SHOW = ("<script>{const h=document.documentElement;if(!h.classList.contains('plain')){try{history.scrollRestoration='manual';const y=history.state&&(JSON.parse(sessionStorage.getItem('ys'))||{})[history.state.id];if(y)scrollTo(0,y)}catch{}"
+        "Promise.race([Promise.all([400,500,600].map(w=>document.fonts.load(w+' 20px \"Instrument Sans\"'))),new Promise(r=>setTimeout(r,900))]).catch(()=>{}).then(()=>h.classList.add('on'))}}</script>")
 
 
-def head(title, desc, path, og_title=None, og_desc=None, ld=None, noindex=False, prefix='', live=False, html_style=''):
-    """live: one of the pages with a stage (js/site/app.js). The others are plain text."""
+def css():
+    """css/site.css without its notes and line breaks, to go inside a page."""
+    return re.sub(r'\s+', ' ', re.sub(r'/\*.*?\*/', '', (ROOT / 'css/site.css').read_text(encoding='utf-8'), flags=re.S)).strip()
+
+
+def head(title, desc, path, og_title=None, og_desc=None, ld=None, noindex=False, prefix='', live=None):
+    """live: the page's key in js/site/words.js, for one with a 3D stage. The others are only words."""
     canonical = f'{SITE}/{path}'
     image = og_image(path)
     meta_robots = '\n  <meta name="robots" content="noindex">' if noindex else ''
@@ -159,24 +172,22 @@ def head(title, desc, path, og_title=None, og_desc=None, ld=None, noindex=False,
     fonts = ''.join(f'\n  <link rel="preload" href="{prefix}assets/fonts/{f}.woff2" as="font" type="font/woff2" crossorigin>' for f in FONTS)
     # a page with a stage carries its stylesheet, so it is drawn without waiting for one more file; its
     # url(../assets/...) paths resolve the same from the site's root
-    style = (f'<style>{(ROOT / "css/site.css").read_text(encoding="utf-8").strip()}</style>' if live
+    style = (f'<style>{css()}</style>' if live
              else f'<link rel="stylesheet" href="{prefix}css/site.css">')
     mods = ''
     if live:
         imap = module_map()
         preload = ''.join(f'\n  <link rel="modulepreload" href="{u}">' for u in startup_modules(imap))
-        mods = (f'\n  <script>{CAN_3D}</script>'
+        mods = (f'\n  <script>{CAN_3D};if(!document.documentElement.classList.contains("plain")){early_pictures(live)}</script>'
                 f'\n  <script type="importmap">{json.dumps({"imports": imap}, separators=(",", ":"))}</script>{preload}'
-                '\n  <link rel="preload" href="assets/3d/env.bin.gz" as="fetch" crossorigin>'
-                + early_pictures(path) +
                 f'\n  <script type="module" src="{imap["./js/site/start.js"]}"></script>')
-    st = f' style="{html_style}"' if html_style else ''
+    cls = f' class="plain{" at-home" if live == "home" else ""}" data-live' if live else ' class="text-page"'
     return f"""<!doctype html>
-<html lang="en"{' class="plain"' if live else ''}{st}>
+<html lang="en"{cls}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0C0C0D">{meta_robots}
+  <meta name="theme-color" content="#a9c6f7">{meta_robots}
   <meta name="description" content="{e(desc)}">
   <link rel="canonical" href="{canonical}">
   <meta property="og:type" content="website">
@@ -199,29 +210,20 @@ def head(title, desc, path, og_title=None, og_desc=None, ld=None, noindex=False,
 ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>'
 
 
-SPEAKER = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>'
-           '<path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="m15.5 9.5 5 5m0-5-5 5"/></svg>')
-
-
-def header(prefix='', project=None, back=False, sounds=False):
-    away = f'index.html#{project}' if project else 'index.html'
-    snd = f'<button class="snd" type="button" aria-pressed="false" aria-label="Sounds" title="Turn sounds on">{SPEAKER}</button>' if sounds else ''
+def header(prefix='', project=None):
+    """Back is there on every page but the homepage (css/site.css); js/site/app.js keeps its address up to date."""
     return f"""<a class="skip" href="#main">Skip to content</a>
-<header class="bar"><div><a class="back" href="{prefix}{away}"{'' if project or back else ' hidden'}>{ARROW}<span>Back</span></a><a class="me" href="{prefix}index.html">Mruthulan</a></div><nav aria-label="Main"><a href="{prefix}index.html#{project or 'cue'}" data-work>Work</a><a href="{prefix}index.html#awards">Awards</a><a href="{prefix}about.html">About</a><a href="{prefix}index.html#contact">Contact</a><a class="cv" href="{prefix}{RESUME}" target="_blank" rel="noopener" data-event="resume_click">Résumé</a>{snd}</nav></header>"""
-
-
-# Cue's film, for the slides on its screen. Loaded by js/site/app.js, never for the plain page.
-VIDEO = '<video id="film" data-src="assets/site/cue60.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>'
+<header><div><a class="back" href="{prefix}index.html{f'#{project}' if project else ''}">{ARROW}<span>Back</span></a><a class="me" href="{prefix}index.html">Mruthulan</a></div><nav aria-label="Main"><a href="{prefix}index.html#cue">Work</a><a href="{prefix}index.html#awards">Awards</a><a href="{prefix}about.html">About</a><a href="{prefix}{RESUME}" target="_blank" rel="noopener" data-event="resume_click">Résumé</a><a href="{prefix}index.html#contact">Contact</a></nav></header>"""
 
 
 CUE = 'https://cueslides.com/'
 NAME = 'Mruthulan Senthil Nathan'
-UPDATED = '2026-12-26'   # for the sitemap: change it when the words on the pages change, not for a small fix
+UPDATED = '2026-12-27'   # for the sitemap: change it when the words on the pages change, not for a small fix
 CUE_LINE = ('Cue Slides (cueslides.com), or Cue for short, is an AI presentation maker. Give it a prompt, a document '
             'or an old deck and it designs a slide deck that moves like film, then follows your voice as you present.')
 
 # Who Mruthulan is, for search engines and AI agents: structured data in each page's <head>.
-# The pages say the same in words (js/site/data.js, js/site/pages.js): Google wants the two to match.
+# The pages say the same in words (js/site/words.js): Google wants the two to match.
 # The Cue Slides nodes reuse cueslides.com's own @ids (its homepage carries the same Organization and founders),
 # so both sites describe one company and one person.
 ME = {'@type': 'Person', '@id': f'{SITE}/#me', 'name': 'Mruthulan Senthil Nathan',
@@ -282,50 +284,46 @@ def build_llms():
 
 # ------------------------------------------------------------------ pages
 
-def stage_page(head_html, body, project=None, back=False):
-    cls = ' class="pg"' if project else ''
+def stage_page(key, head_html, project=None):
+    """A page with a stage. The canvas stays empty until js/site/app.js draws on it; the words are here already."""
     return f"""{head_html}
-<body{cls}>
-{header(project=project, back=back, sounds=True)}
-<main id="main">{body}</main>
-{VIDEO}
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+{header(project=project)}
+<div class="world {'home' if key == 'home' else 'page'}{' about' if key == 'about' else ''}" data-key="{key}">{markup()[key]['html']}</div>
+{SHOW}
 </body>
 </html>
 """
 
 
 def build_home():
-    return stage_page(head(f'{NAME} | Co-founder of Cue Slides',
-                           'Mruthulan Senthil Nathan is a co-founder of Cue Slides and a Year 2 IT student at Singapore Polytechnic who builds full-stack products. Six projects, three hackathon awards.',
-                           '', og_desc='Co-founder of Cue Slides. Six projects, what I built on each, and three hackathon awards.', ld=person_ld(), live=True),
-                      markup()['home'])
+    return stage_page('home', head(markup()['home']['title'],
+                                   'Mruthulan Senthil Nathan is a co-founder of Cue Slides and a Year 2 IT student at Singapore Polytechnic who builds full-stack products. Six projects, three hackathon awards.',
+                                   '', og_desc='Co-founder of Cue Slides. Six projects, what I built on each, and three hackathon awards.', ld=person_ld(), live='home'))
 
 
 def build_project(p):
-    page = next(q for q in markup()['projects'] if q['id'] == p['id'])
-    url = f"{SITE}/{p['slug']}.html"
+    key, url = p['slug'], f"{SITE}/{p['slug']}.html"
     if p['id'] == 'cue':
         ld = person_ld()
         ld['@graph'].insert(0, {'@type': 'WebPage', '@id': url, 'url': url, 'name': 'Cue Slides', 'about': {'@id': f'{CUE}#org'}, 'author': {'@id': f'{SITE}/#me'}})
     else:
         ld = {'@context': 'https://schema.org', '@type': 'CreativeWork', 'name': p['name'], 'description': p['og'], 'url': url,
               'author': {'@type': 'Person', '@id': f'{SITE}/#me', 'name': 'Mruthulan Senthil Nathan', 'url': f'{SITE}/'}}
-    # js/site/app.js writes the same titles when it changes page without loading one
-    title = f"{p['name']}, co-founded by {NAME}" if p['id'] == 'cue' else f"{p['name']} | {NAME}"
-    return stage_page(head(title, p['desc'], f"{p['slug']}.html", og_desc=p['og'], ld=ld, live=True,
-                           html_style=f"--bg:{page['c'][2]};--c:{page['c'][0]}"), page['html'], project=p['id'])
+    return stage_page(key, head(markup()[key]['title'], p['desc'], f'{key}.html', og_desc=p['og'], ld=ld, live=key), project=p['id'])
 
 
 def build_about():
-    return stage_page(head(f'About {NAME} | Co-founder of Cue Slides',
-                           'Mruthulan Senthil Nathan: co-founder of Cue Slides and IT student at Singapore Polytechnic, looking for a year-long software engineering internship in 2027/28.',
-                           'about.html', ld=person_ld('about.html'), live=True), markup()['about'], back=True)
+    return stage_page('about', head(markup()['about']['title'],
+                                    'Mruthulan Senthil Nathan: co-founder of Cue Slides and IT student at Singapore Polytechnic, looking for a year-long software engineering internship in 2027/28.',
+                                    'about.html', ld=person_ld('about.html'), live='about'))
 
 
 def build_privacy():
     return f"""{head('Privacy & analytics — Mruthulan', 'How analytics works on Mruthulan’s portfolio and how to change your choice.', 'privacy.html')}
 <body>
-{header(back=True)}
+{header()}
 <main id="main">
     <div class="text">
       <h1>A simple choice about analytics.</h1>
@@ -338,7 +336,7 @@ def build_privacy():
         <h2>Your choice</h2>
         <p>The analytics script does not load until you opt in. Your choice is saved in this browser so you are not asked on every page. If you decline, the site still works normally. You can change your choice at any time.</p>
         <p id="analytics-status" aria-live="polite">Checking your choice…</p>
-        <div class="row"><button class="go" id="analytics-change" type="button">Change analytics choice</button></div>
+        <div class="act"><button id="analytics-change" type="button">Change analytics choice</button></div>
       </section>
       <section>
         <h2>Fonts</h2>
@@ -346,7 +344,7 @@ def build_privacy():
       </section>
       <section>
         <h2>More information</h2>
-        <p>Analytics data is processed by Google. Read <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s privacy policy ↗</a> for details. For questions about this site, email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+        <p>Analytics data is processed by Google. Read <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s privacy policy</a> for details. For questions about this site, email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
       </section>
     </div>
 </main>
@@ -356,15 +354,15 @@ def build_privacy():
 
 
 def build_404():
-    links = ''.join(f'<a class="go alt" href="/{p["slug"]}.html">{e(p["name"])}</a>' for p in PROJECTS[:3])
+    links = ''.join(f'<a class="two" href="/{p["slug"]}.html">{e(p["name"])}</a>' for p in PROJECTS[:3])
     return f"""{head('Page not found — Mruthulan', 'This page does not exist.', '404.html', noindex=True, prefix='/')}
 <body>
-{header('/', back=True)}
+{header('/')}
 <main id="main">
     <div class="text">
       <h1>This page went missing.</h1>
       <p>The work is still here. Head back to the start, or go straight to a project.</p>
-      <div class="row"><a class="go" href="/">Back to the start</a>{links}</div>
+      <div class="act"><a href="/">Back to the start</a>{links}</div>
     </div>
 </main>
 </body>

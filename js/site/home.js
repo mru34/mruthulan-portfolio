@@ -1,99 +1,94 @@
-// The homepage: the name, six projects and three awards on one stage.
-import { Vector2 } from 'three';
-import { $, $$, clamp, createDeck, poke, nextDeck, spot } from './engine.js';
-import { createBoard } from './board.js';
-import * as O from './objects.js';
-import { P, A } from './data.js';
-import { ways } from './pages.js';
-import { sound } from './sound.js';
-import { pressed, fifth, wink } from './extras.js';
-export function home({ start = 0, quiet = false, onStep } = {}) {
-const amb = $('.amb'), video = $('#film'), small = innerWidth <= 820, L = P.length, N = L + A.length + 1;
-const idx = $('.idx'), marks = $$('button', idx);
-let board = null, last = null;
-// the name opens as flaps drawn by the page itself (css/site.css), which need nothing loaded. The 3D board takes their place
-// once they have all landed, or as soon as somebody does anything
-const root = document.documentElement, flaps = $('.flaps'); let opening = Boolean(flaps) && !quiet && !start;
-const opened = () => { if (!opening || !board) return; opening = false; const out = () => { flaps.remove(); root.classList.remove('opening', 'falling'); deck.done(3); };
-  if (deck.p > 0.002) out(); else flaps.animate({ opacity: [1, 1, 0] }, { duration: 420, fill: 'forwards' }).finished.then(out, out); deck.ticker.invalidate(); };
-if (!opening) { flaps?.remove(); root.classList.remove('opening', 'falling'); }
-const names = ['board', ...P.map((p) => p.make), ...A.map((a) => `award-${a.k}`), 'sign'];
-const deck = createDeck({ n: N, start, quiet, needs: (i) => names[i], video, videoFrom: 0.02, videoLight: amb.children[1],
-  lightAt: (i, p) => clamp(1 - Math.abs(i - p)) ** 0.8,
-  onWords(p, show, ahead) { show(idx, clamp(p * 2 - 0.6), ahead); },
-  onStop(n) { marks.forEach((m, i) => m.toggleAttribute('aria-current', i === (n === N ? L + 1 : Math.min(n - 1, L))));
-    if (last) spell(n === N ? 'EMAIL ME' : null); if (n) typed.clear(); spot.note(n); },
-  place(it, i, view) {
-    const { small, halfW, p, px, py, yaw, now, ms, rise } = view, here = Math.round(p);
-    // changing pages: only what is on screen leaves, and only what was asked for arrives; the two signs hang from above
-    if (rise && i !== here) { it.g.visible = false; return false; }
-    const d = i - p + (i === 0 || i === N ? -Math.abs(rise) : rise); it.g.visible = Math.abs(d) < 0.995;
-    if (!it.g.visible) return false;
-    if (i === N) {   // the last scene: the same flaps, now a sign that spells whichever way you point at
-      const s = Math.min((small ? 1.72 : 1.12) * halfW / last.size.w, 5 / last.size.h);
-      it.g.scale.setScalar(s); it.g.position.set(0, (small ? 1.9 : 1.55) - d * 16, 0); it.g.rotation.x = d * 0.9; last.lean(px + yaw * 3, py);
-      return last.update(now, ms);
-    }
-    if (i === 0) {
-      if (opening) { if (p < 0.002) { it.g.visible = false; return false; } opened(); }
-      const s = Math.min((small ? 1.72 : 1.5) * halfW / board.size.w, 5 / board.size.h);
-      it.g.scale.setScalar(s); it.g.position.set(0, (small ? 1.5 : 1.35) - d * 14, 0); it.g.rotation.x = d * 0.9; board.lean(px + yaw * 3, py);
-      return board.update(now, ms);
-    }
-    if (it.award) { it.g.scale.setScalar(1); it.tick(it.s, { ...view, d }); return false; }
-    return O.seat(it, d, 0, view);
-  },
-  // the flaps turn under a finger or the mouse as it passes over them; a tap ripples out from where it landed
-  onTouch(e, kind) { opened(); if (deck.cur !== 0 || !board || typed.n) return; if (kind === 'up') board.hover(-1); else if (e.pointerType !== 'mouse' || kind === 'move') board.hover(tileAt(e)); deck.ticker.invalidate(); },
-  onTap(e) { if (deck.cur === N) { last?.ripple(Math.max(0, last.pick(deck.st.camera, tileXY(e)))); sound('flaps'); if (last && fifth('sign')) { spell('  SOON  ', 'SEE YOU '); setTimeout(() => { if (deck.cur === N) spell('EMAIL ME'); }, 2600); } deck.ticker.invalidate(); } else if (deck.cur === 0) { typed.clear(); sound('flaps'); board?.ripple(tileAt(e)); deck.ticker.invalidate(); } else if (small || e.clientX > innerWidth * 0.42) act(); } });
-const ndc = new Vector2(), tileXY = (e) => ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / deck.st.view.full) * 2), tileAt = (e) => board.pick(deck.st.camera, tileXY(e));
-// null: the sign is blank, waiting for you to arrive. The top row says hello, the bottom row says how.
-let said = '';
-const spell = (how, top = 'SAYHELLO') => {
-  const t = how === null ? ' '.repeat(16) : top + how; if (t === said) return;
-  for (let i = 0; i < last.count; i++) if (t[i] !== said[i]) last.type(i, t[i], 1 + (i % 8) * 26 + (i > 7 && !said.trim() ? 260 : 0));
-  said = t; deck.ticker.invalidate();
-};
-$$('.bye .ico').forEach((a, i) => { for (const t of ['pointerenter', 'focus']) a.addEventListener(t, () => { if (last && deck.cur === N) spell(ways[i][2]); }); });
-const act = () => { const i = deck.cur, it = deck.items[i]; if (i === 0) board?.ripple(0); else { if (i === 1) nextDeck(video); poke(deck, it); if (i < N) pressed(deck, it, P[i - 1]?.id || 'award'); } deck.ticker.invalidate(); };
-document.addEventListener('click', (e) => { const t = e.target.closest('[data-to]'); if (!t && e.target.closest('[data-act]')) act(); }, { signal: deck.signal });
+// The home page: every project stands in one sculpture. Scroll and it comes apart, each part names itself, then flies to its own place.
+import { THREE, clamp, mix, smooth, soft, still } from './core.js';
+import { IDS, HOME, TITLE } from './words.js';
+import { mover, view, blend, VIA } from './world.js';
+import * as T from './props.js';
 
-/* the name is a keyboard's worth of flaps: type, and it spells it; stop, and it turns back into the name */
-// some words get an answer: nine letters, then seven, then six (on a computer the last two share a row)
-const ANSWERS = { HIRE: ['GOOD IDEA', '  EMAIL', ' ME   '], HELLO: ['HEY THERE', 'NICE TO', 'MEET U'], DRAGON: ['  RAWR   ', ' SCROLL', 'DOWN  '], HAIRCUT: [' BOOKED  ', 'SEE YOU', 'AT 3PM'], MRU: ['THATS ME ', 'SHORTER', 'IS OK '] };
-ANSWERS.HIREME = ANSWERS.HIRE; ANSWERS.HI = ANSWERS.HELLO;
-const typed = { n: 0, timer: 0, word: '',
-  clear() { clearTimeout(this.timer); this.word = ''; if (!this.n || !board) return; this.n = 0; for (let i = 0; i < board.count; i++) board.home(i, 1 + i * 22); deck.ticker.invalidate(); },
-  answer(a) { sound('flaps'); [...a.join('')].forEach((ch, i) => board.type(i, ch, 1 + i * 22)); this.n = board.count; wink('You found one.'); this.timer = setTimeout(() => this.clear(), 3400); deck.ticker.invalidate(); },
-  key(ch) {
-    sound('flap'); this.word += ch.trim();
-    if (this.n === 0) for (let i = 1; i < board.count; i++) board.type(i, ' ', i * 14);
-    if (this.n >= board.count) { for (let i = 1; i < board.count; i++) board.type(i, ' ', i * 14); this.n = 0; this.word = ch.trim(); }
-    board.type(this.n++, ch); this.wait();
-  },
-  back() { sound('flap'); this.word = this.word.slice(0, -1); board.type(--this.n, ' '); if (this.n === 0) { this.n = 1; this.clear(); } else this.wait(); },
-  wait() { clearTimeout(this.timer); const a = ANSWERS[this.word]; this.timer = setTimeout(() => (a && deck.cur === 0 ? this.answer(a) : this.clear()), a ? 1100 : 2600); deck.ticker.invalidate(); } };
-addEventListener('keydown', (e) => {
-  if (deck.cur !== 0 || !board || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea')) return;
-  opened(); const onButton = e.target.closest?.('a,button');
-  if (/^[a-z0-9.\-/]$/i.test(e.key)) { typed.key(e.key.toUpperCase()); e.preventDefault(); }
-  else if (typed.n && e.key === ' ' && !onButton) { typed.key(' '); e.preventDefault(); }
-  else if (typed.n && e.key === 'Backspace') { typed.back(); e.preventDefault(); }
-  else if (typed.n && (e.key === 'Escape' || (e.key === 'Enter' && !onButton))) typed.clear();
-}, { signal: deck.signal });
-// on a phone the keyboard comes up from a hidden field, and what is typed there goes to the board
-const field = $('#type');
-$('.typeit')?.addEventListener('click', () => { field.value = '-'; field.focus({ preventScroll: true }); });
-field?.addEventListener('input', (e) => { if (e.inputType === 'deleteContentBackward') { if (typed.n) typed.back(); } else for (const c of (e.data || '').slice(-1)) if (/[a-z0-9.\-/ ]/i.test(c)) typed.key(c.toUpperCase()); field.value = '-'; });
-window.__board = () => board.text();
-deck.begin(names); board = deck.items[0]?.board ?? null; last = deck.items[N]?.board ?? null; if (last) { said = last.said || ''; spell(start === N ? 'EMAIL ME' : null); }
-const ready = (async () => {
-  const sign = deck.add(0, 'board', async () => { await O.myTurn(); const b = await createBoard({ rows: small ? [{ text: 'MRUTHULAN', color: 'gold' }, { text: 'SENTHIL', color: 'white' }, { text: 'NATHAN', color: 'white' }] : [{ text: 'MRUTHULAN', color: 'gold' }, { text: 'SENTHIL NATHAN', color: 'white' }] }); return { g: b.group, board: b }; });
-    const named = sign.then((it) => { board = it.board; if (opening) { root.classList.add('falling'); Promise.all(flaps.getAnimations({ subtree: true }).map((a) => a.finished)).catch(() => {}).then(opened); } });
-  // asked for in this order: what is on screen first, then the rest
-  const all = [...P.map((p, i) => [i + 1, p.make, () => O[p.make](video)]), ...A.map((a, i) => [L + 1 + i, `award-${a.k}`, () => O.award(a.k)]), [N, 'sign', async () => { await O.myTurn(); const b = await createBoard({ rows: [{ text: 'SAY HELLO', color: 'gold' }, { text: 'LINKEDIN', color: 'white' }] }); return { g: b.group, board: b }; }]].sort((a, b) => Math.abs(a[0] - start) - Math.abs(b[0] - start));
-  await Promise.all([named, ...all.map((a) => deck.add(...a).then((it) => { onStep?.(); if (a[1] === 'sign') { last = it.board; spell(deck.cur === N ? 'EMAIL ME' : null); } }))]);
-  return true;
-})();
-return { deck, ready, held: (id) => (P[deck.cur - 1]?.id === id), leave() { clearTimeout(typed.timer); if (last) last.said = said; deck.close(); } };
-}
+export function home(S) {
+const cam = S.cam, root = document.documentElement, el = S.words('home'), g = new THREE.Group(), spot = g.position, v = view();
+const $$ = (q) => [...el.querySelectorAll(q)], part = (k) => $$('main > section')[k], next = (k) => part(k).querySelector('[data-next]'), hero = el.querySelector('.hero'), mail = el.querySelector('.mail'), say = el.querySelector('[data-say]'), copy = el.querySelector('[data-copy]');
+const mv = mover(el, S.tall), st = mv.st, W = { el, g, st, view: v, title: TITLE.home, away: false, debug: {} }; st.wake = S.wake; let shape = 1.78, dwell = 1, gone = -1, fresh = () => {}, act = null;
+copy.addEventListener('click', () => navigator.clipboard.writeText(mail.querySelector('a.m').textContent).then(() => { copy.textContent = 'Copied'; setTimeout(() => (copy.textContent = 'Copy email'), 1800); }, () => {})); el.querySelector('[data-turn]').addEventListener('click', () => { O[8]?.act(); st.wake(); });
+
+/* ---------- the camera: what it looks at, from how far, how high (90 is straight down) and where that lands on the screen ---------- */
+const V = (x, z, d, el, yaw = 0, sx = 0, sy = 0, y = 0) => ({ x, z, d, el, yaw, sx, sy, y });
+const WIDE = [V(0, 0, 19.4, 9, 0, 0.4, -0.035, 3.2), V(0.4, 0.1, 17.5, 46, 0.2, -0.31, 0.03), V(0.65, 0, 15.6, 72, -0.12, -0.33, 0.02), V(0, 0.75, 18.5, 58, 0.24, 0.32, 0), V(-1, 0.2, 17.5, 30, 0.34, -0.33, -0.03, 1.8), V(0, 0, 18, 60, -0.2, 0.34, 0), V(0.3, -0.4, 19, 24, -0.36, 0.3, -0.04, 1.8), V(0.7, 0, 20, 50, 0.16, -0.34, 0.02, 0.4), V(1.9, 0, 19, 62, -0.1, 0.46, 0)], OPENW = V(0, 0, 28.5, 7, 0, 0, 0.02, 5);
+const TALL = [V(0, 0, 39, 9, 0, 0, 0.495, 3.1), V(0.5, 0, 28, 50, 0.16, 0, 0.36), V(0.72, 0, 29.5, 74, -0.1, 0, 0.38), V(0, 0.75, 30, 60, 0.2, 0, 0.36), V(-1.45, 0, 32, 32, 0.3, 0, 0.34, 1.8), V(0, 0, 33.5, 62, -0.16, 0, 0.38), V(0.3, -0.4, 30, 26, -0.3, 0, 0.32, 1.8), V(0.6, 0, 37, 54, 0.14, 0, 0.46, 0.4), V(1.75, 0, 33.5, 66, -0.08, 0, 0.38)], OPENT = V(0, 0, 39, 7, 0, 0, 0.03, 7);
+// the room's colour at every stop: one blue, from clear sky down to midnight
+const ROOM = [['#7fabf2', '#d4e4fe'], ['#8fb6f5', '#dfebff'], ['#040818', '#1c3488'], ['#93b8f4', '#e0ebff'], ['#86aef0', '#dae7ff'], ['#93a9f3', '#dfe4ff'], ['#86aef0', '#dce8ff'], ['#0a1552', '#365bd2'], ['#8fb6f5', '#e2edff']].map((a) => a.map((c) => new THREE.Color(c)));
+const PI = Math.PI, O = [null], AT = [null, [-10.95, -4.3], [-4.2, -6.3], [3.85, -3.6], [12.35, -4.3], [11.95, 3.5], [3.9, 4.5], [11.2, 10.6], [2.9, 12.7]].map((a) => a && a.map((n) => n * 2.5)), hx = T.spring(0, 7), at3 = new THREE.Vector3();
+const C = V(0, 0, 0, 0), KEYS = Object.keys(C), near = (p, k, a, b) => smooth((b - Math.abs(p - k)) / (b - a));
+const aim = (st, X) => { const L = st.tall ? TALL : WIDE, i = Math.min(7, Math.floor(st.p + 1e-4)), f = clamp(st.p - i), g = i ? f : clamp((f - 0.08) / 0.92), e = mix(smooth(g), soft(g), 0.35), A = i ? AT[i] : [0, 0], B = AT[i + 1], a = L[i], b = L[i + 1], o = st.tall ? OPENT : OPENW, ex = smooth((X - 0.06) / 0.66), r = clamp(1.72 / shape, 0.92, 1.35);
+  for (const k of KEYS) { const u = i ? a[k] : mix(a[k], o[k], ex); C[k] = k === 'd' ? Math.exp(mix(Math.log(u), Math.log(b.d), e)) : mix(u, b[k], e); } C.x += mix(A[0], B[0], e); C.z += mix(A[1], B[1], e);
+  const hop = Math.sin(f * PI); C.d = C.d * (st.tall ? clamp(0.513 / shape, 0.85, 1.2) : r) + hop * (i ? 6 : 2); const low = i || f ? 1 : 0.35, el = clamp((C.el * PI) / 180 - st.my * 0.05 * low + st.q * 0.05 * (i ? 1 : 0), 0.06, PI / 2 - 1e-3), yaw = C.yaw + st.mx * 0.09 * (i ? 1 : f) + (i ? st.q * 0.16 : 0);
+  Object.assign(v, { x: C.x + spot.x, y: C.y, z: C.z + spot.z, d: C.d, el, yaw, sx: C.sx, sy: C.sy }); at3.set(C.x + Math.sin(yaw) * Math.cos(el) * C.d, C.y + Math.sin(el) * C.d, C.z + Math.cos(yaw) * Math.cos(el) * C.d);
+  O.forEach((o, k) => o && (o.g.visible = st.p < 1.02 || (Math.abs(st.p - k) < 1.04 && at3.distanceTo(o.g.position) < C.d * 1.75 + 6 && (!W.away || Math.abs(st.p - k) < 0.5))));
+  // the room, and the pool of light under whatever is being shown
+  const c0 = ROOM[i], c1 = ROOM[i + 1], turn = i === 1 || i === 2 || i === 6 || i === 7; blend(v.edge, c0[0], c1[0], VIA[0], e, turn); blend(v.lit, c0[1], c1[1], VIA[1], e, turn); v.glow = mix(1, 0.55, clamp((C.el - 9) / 40));
+  // the lights: day, then down for the after-hours chat, up again, and down for the awards
+  const p = st.p, ni = near(p, 2, 0.3, 0.72), aw = near(p, 7, 0.3, 0.72), dk = Math.max(ni, aw), s = smooth(p); v.sun = mix(1.55, ni > aw ? 0.5 : 1.25, dk); v.env = mix(0.72, ni > aw ? 0.34 : 0.5, dk); v.paper = mix(0.5, ni > aw ? 0.74 : 0.6, dk); v.floor = mix(0.26, 0.55, dk); v.dark = dk > 0.5; v.ox = -11; v.rad = 9; v.f1 = 1.75; v.box = clamp(C.d * 0.62, 9, 30); v.oz = mix(6, -9, s); v.mir = mix(mix(st.tall ? 0.13 : 0.36, 0.24, s), 0.4, dk) * (1 - 0.75 * near(p, 6, 0.2, 0.9)); };
+
+W.wants = () => { const k = Math.round(st.p), l = k < 1 ? [1] : k < 7 ? [k, k + 1] : k === 7 ? [2, 5, 3] : []; return l.filter((i) => i < 7).map((i) => HOME[i - 1][4]); };
+W.top = (sec) => { const k = IDS.indexOf(sec); return k > 0 ? mv.middle(k) : 0; };
+W.measure = (vw, vh, tall) => { shape = vw / vh; mv.measure(vh, tall); dwell = Math.max(1, part(0).offsetHeight - vh); fresh(); };
+const open = (y) => clamp(y / dwell); W.place = (y) => { mv.jump(y); hx.to = hx.x = st.p > 0.5 ? 1 : open(y); hx.v = 0; aim(st, hx.x); };
+W.step = (dt, y, mx, my) => { let live = mv.step(dt, y, mx, my); if (y !== null) hx.to = open(y); if (T.step(hx, dt)) live = true; if (st.p > 0.5) hx.x = 1; const op = 1 - smooth((hx.x - 0.05) / 0.24); if (op !== gone) { gone = op; hero.style.opacity = op; hero.style.visibility = op < 0.01 ? 'hidden' : ''; } aim(st, hx.x); return act?.(hx.x) || live; };
+
+W.build = async () => {
+const U0 = T.UNDER.length; for (const f of [T.decks, T.note, T.tiles, T.barber, T.manual, T.game, T.wins, () => T.desk(mail.querySelector('a.m').textContent)]) { await S.rest(); O.push(f()); } const UNDER = T.UNDER.slice(U0); await S.rest();
+O.forEach((o, k) => { if (!o) return; o.g.userData.k = k; o.g.position.set(AT[k][0], 0, AT[k][1]); g.add(o.g); });
+
+/* ---------- the hero: each part's place in the sculpture (p, r), its size, where it goes when the sculpture opens (x), and when it leaves (a to b) ---------- */
+const H = PI / 2, parts = [], P3 = (k, o, p, r, x, a, b, z = 1, lift = 3) => { parts.push({ k, o, p: new THREE.Vector3(...p), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(...r, 'YXZ')), x: new THREE.Vector3(...x), a, b, z, lift, rp: o.position.clone(), rr: o.rotation.clone(), rs: o.scale.clone() }); return parts[parts.length - 1]; };
+const Y1 = 0.335, Y2 = 0.47, Y3 = 1.2, G = { lap: P3(6, O[6].laptop, [0, 0, 0], [0, 0.1, 0], [0, 0, 0], 0.3, 0.98), tab: P3(1, O[1].tablet, [0.1, Y1, 0.05], [-H, -0.14, 0], [0, 1.15, 0], 0.2, 0.92), book: P3(5, O[5].book, [0, Y2, 0], [0, H + 0.16, 0], [0, 2.3, 0], 0.12, 0.8), pole: P3(4, O[4].pole, [-1.55, Y3, -0.35], [0, 0, 0], [-1.7, 4.3, 0], 0.04, 0.62, 1, 8), ph: P3(2, O[2].phone, [-0.3, Y3 + 1.35, 0.8], [H - 0.29, 0.1, 0], [-0.44, 3.2, 0.7], 0.16, 0.7, 0.95, 0.4), click: P3(1, O[1].clicker, [-1.72, Y3, 1.62], [0, H - 0.2, 0], [-0.6, 2.6, 0.4], 0.16, 0.99, 0.9, 6), cup: P3(7, O[7].cup, [1.2, Y3 + 1.5, -0.4], [0, -0.35, 0], [1.6, 4.6, 0], 0, 0.6), dragon: P3(6, O[6].dragon, [0, 6, 0], [0, 0, 0], [0, 4.2, 0], 0.1, 0.8, 0.8) };
+const LOOSE = [14, 17, 0, 16], MIXED = [3, 12, 7, 18, 1, 20, 10, 8, 15, 5, 21, 13, 9, 19, 6, 2, 11, 22, 4, 23].concat(LOOSE); MIXED.map((n) => O[3].all[n]).forEach((t, i) => { const j = ((i * 7) % 11) / 11 - 0.5, on = i < 20, l = Math.floor(i / 4), c = i % 4, at = on ? [1.2 + (c % 2 ? 0.545 : -0.545), Y3 + l * 0.302, -0.4 + (c > 1 ? 0.47 : -0.47)] : [[2.0, Y3, 1.2], [2.06, Y3 + 0.302, 1.24], [1.0, Y3, 1.28], [1.98, Y3 + 0.604, 1.2]][i - 20], g = P3(3, t.o, at, [0, on ? j * 0.09 : j * 1.3, 0], on ? [1.6 + (c % 2 ? 0.2 : -0.2), 3.5 + l * 0.14, c > 1 ? 0.18 : -0.18] : [1.5, 2.9, 0.4], 0.02 + l * 0.016, 0.6 + l * 0.03, on ? 1 : 0.98, 4 + j * 3); if (on && l === 4 && c === 1) G.tile = g; });
+const spin = { a: 0, v: 0 }, loop = T.spring(0, 1.6), YA = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ');
+let ph = 0; const spot = new THREE.Vector3(), q3 = new THREE.Quaternion(); // the dragon circles; just before the sculpture opens it hops over the top to a free place and waits there, clear of every part and every name
+const rest = () => parts.forEach((t) => { t.o.position.copy(t.rp); t.o.rotation.copy(t.rr); t.o.scale.copy(t.rs); });
+const pose = (st, X) => { const ex = smooth((X - 0.3) / 0.46), go = smooth(X / 0.3), tl = st.tall; ph += still ? 0 : 0.42 * st.dt; const turn = spin.a + st.mx * 0.22 * (1 - ex * 0.5) + Math.sin(st.t * 0.32) * 0.07 + ex * 0.35; q2.setFromAxisAngle(YA, turn);
+  for (const t of parts) { t.rp.copy(t.o.position); t.rr.copy(t.o.rotation); t.rs.copy(t.o.scale); const e = soft(clamp((st.p - t.a) / (t.b - t.a))); if (e >= 1) continue; const g = AT[t.k];
+    if (t === G.dragon) { const th = ph + loop.x * PI * 2, rr = tl ? 3.7 : 4.5, bob = Math.sin(st.t * 0.9) * (tl ? 0.16 : 0.28); v1.set(Math.cos(th) * rr, 5.2 + bob + Math.sin(loop.x * PI) * 1.2, Math.sin(th) * rr * 0.85); e1.set(0.24, -th - H, Math.sin(st.t * 0.9 + 1.2) * 0.1); q1.setFromEuler(e1);
+      if (go > 0) { v1.lerp(tl ? spot.set(-2.45, 6.5 + bob, 2.7) : spot.set(-0.3, 9.7 + bob, -4.6), go); v1.y += Math.sin(go * PI) * (tl ? 3.2 : 4); q1.slerp(q3.setFromEuler(e1.set(0.16, tl ? -2.77 : -0.35, Math.sin(st.t * 0.9 + 1.2) * 0.08)), go); } v1.y += 6 * smooth(st.p / 0.12); }
+    else { v1.copy(t.p).addScaledVector(t.x, ex); if (st.tall) v1.y += (t.x.y * 0.62 + (t === G.ph ? 0.95 : 0)) * ex; v1.applyQuaternion(q2); q1.copy(q2).multiply(t.q); }
+    v1.x -= g[0]; v1.z -= g[1]; t.o.position.lerpVectors(v1, t.rp, e); t.o.position.y += Math.sin(e * PI) * t.lift; q1.slerp(v2q.setFromEuler(t.rr), e); t.o.quaternion.copy(q1); t.o.scale.copy(t.rs).multiplyScalar(mix((t === G.dragon && tl ? 0.66 : t.z) / t.rs.x, 1, e)); } }, v2q = new THREE.Quaternion();
+
+/* ---------- the dragon leads the way: it crosses in front of you between two stops, goes home at Boss Breaker and settles beside the card at the end ---------- */
+const guide = O[6].dragon.clone(), beat = guide.children[0].children.slice(-2), DR = O[6].dragon, g1 = new THREE.Vector3(), g2 = new THREE.Quaternion(), dir = new THREE.Vector3(); guide.visible = false; guide.userData.guide = true; g.add(guide); { const hit = new THREE.Mesh(new THREE.SphereGeometry(1.05, 12, 8), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); hit.position.y = 0.3; DR.add(hit); } // easier to catch
+const route = (st, i, f) => { const A = AT[i], B = AT[i + 1]; dir.set(B[0] - A[0], 0, B[1] - A[1]).normalize(); const half = st.tall ? 19 : 16, s0 = mix(-half, half, f); g1.set(C.x + dir.x * s0, 2.6 + Math.sin(f * PI) * 1.5 + Math.sin(st.t * 1.4) * 0.15, C.z + dir.z * s0 + (i === 3 || i === 4 ? 3.6 : 0)); /* in front of the pole, never through it */ e1.set(0.35 * Math.sin(f * PI * 2), Math.atan2(-dir.z, dir.x), 0.16 * Math.cos(f * PI)); g2.setFromEuler(e1); };
+const lead = (st) => { const p = st.p, i = Math.min(7, Math.floor(p)), f = p - i; st.fly = p > 5 && p < 7 ? 1 : 0; guide.visible = false; if (p <= 1.001 || DR.scale.x < 0.7) return false;
+  if (i === 5 || i === 6) { const b = i === 5 ? smooth((f - 0.42) / 0.5) : 1 - smooth(f / 0.5); if (b >= 1) return false; route(st, i, f); g1.x -= AT[6][0]; g1.z -= AT[6][1]; DR.position.lerp(g1, 1 - b); v2q.setFromEuler(DR.rotation).slerp(g2, 1 - b); DR.quaternion.copy(v2q); return true; }
+  if (f < 0.004 && i < 7) return false; route(st, i, f); let flap = 1; if (i === 7) { const b = smooth((f - 0.35) / 0.6); v1.set(AT[8][0] + (st.tall ? 3.9 : -6.2), 1.5 + Math.sin(st.t * 1.1) * 0.16, AT[8][1] + (st.tall ? -1.9 : -1.7)); g1.lerp(v1, b); e1.set(0.12, st.tall ? 2.6 : -0.42 + Math.sin(st.t * 0.6) * 0.08, 0.04); g2.slerp(q1.setFromEuler(e1), b); flap = mix(1, 0.55, b); }
+  guide.visible = true; guide.position.copy(g1); guide.quaternion.copy(g2); guide.scale.setScalar(st.tall ? 0.8 : 1); const w = Math.sin(st.t * 5.2 * flap) * 0.42 * flap + 0.12; beat[0].rotation.x = -w - 0.25; beat[1].rotation.x = w + 0.25; return true; };
+
+/* ---------- the names of the parts ---------- */
+const NAMES = [[4, 'Better Call Bhai', 'Haircut bookings', 'pole', 'l', 3.4], [1, 'Cue Slides', 'AI presentation maker', 'tab', 'l', 0.06], [2, 'SignalBridge', 'After-hours chat', 'ph', 'l', -1.02], [7, 'Awards', 'Two wins, one third place', 'cup', 'r', 1.7], [3, 'MEANT', 'Speech helper', 'tile', 'r', -0.5], [5, 'KnowCad', 'Manual search', 'book', 'r', 0.36], [6, 'Boss Breaker', 'Habit game', 'lap', 'r', 0.16]], box = document.createElement('nav'); box.className = 'parts'; box.setAttribute('aria-label', 'Projects'); box.inert = true; el.append(box);
+const tags = NAMES.map(([k, n, d, g, side, y]) => { const a = document.createElement('a'), i = document.createElement('i'); a.href = `index.html#${IDS[k]}`; a.className = side; a.innerHTML = `<b>${n}</b><span>${d}</span>`; box.append(i, a); return { k, a, i, g: G[g], side, y, w: 0 }; });
+const EDGE = { pole: 0.5, tab: 2.4, ph: 0.72, cup: 1.15, tile: 0.95, book: 2.3, lap: 2.5 }; NAMES.forEach((n, i) => (tags[i].r = EDGE[n[3]])); let shown = false;
+const label = (st, X) => { const v = smooth((X - 0.5) / 0.22) * (1 - smooth(st.p / 0.1)), on = v > 0.01; if (on !== shown) { shown = on; box.inert = !on; box.classList.toggle('up', on); if (!on) box.style.opacity = ''; } if (!on && st.open > 0.2) return; if (on) box.style.opacity = v; const w = S.vw, h = S.ch, tall = st.tall;
+  for (const t of tags) { t.g.o.getWorldPosition(v1); v1.y += t.y; const s0 = t.side === 'l' ? -1 : 1; v2.set(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(s0 * t.r).add(v1).project(cam); const x = ((v2.x + 1) / 2) * w, y = ((1 - v2.y) / 2) * h; if (!t.w) t.w = t.a.offsetWidth || 1;
+    if (tall) { v1.y += { 4: 1.95, 7: 1.45, 2: 2.55, 3: 0.86, 5: 1.12, 1: 0.6, 6: 0.72 }[t.k]; v1.project(cam); t.a.style.transform = `translate(${clamp(((v1.x + 1) / 2) * w - t.w / 2, 6, w - t.w - 6).toFixed(1)}px,${(((1 - v1.y) / 2) * h - 34).toFixed(1)}px)`; }
+    else { const col = s0 < 0 ? w * 0.25 : w * 0.75, from = s0 < 0 ? col + 14 : x + 6, len = Math.max(0, s0 < 0 ? x - 6 - from : col - 14 - from); t.a.style.transform = `translate(${(s0 < 0 ? col - t.w : col).toFixed(1)}px,${(y - 24).toFixed(1)}px)`; t.i.style.transform = `translate(${from.toFixed(1)}px,${y.toFixed(1)}px) scaleX(${((len / 100) * v).toFixed(4)})`; }
+    } };
+
+const P = { x: 0, y: 0, on: false, fresh: false }; let over = null, D = null; fresh = () => tags.forEach((t) => (t.w = 0));
+
+act = (X) => { const p = st.p; let live = false; st.hero = 1 - smooth(p / 0.8);
+  if (p < 1) { live = !still; if (!(D && D.drag)) { spin.v *= Math.exp(-2 * st.dt); spin.a += spin.v * st.dt; if (Math.abs(spin.v) < 0.5) { const back = Math.round(spin.a / (PI * 2)) * PI * 2; spin.a += (back - spin.a) * (1 - Math.exp(-1.6 * st.dt)); } } if (T.step(loop, st.dt)) live = true; }
+  rest(); O.forEach((o, k) => { if (!o) return; const w = clamp(1.12 - Math.abs(p - k) * 1.12); if (Math.abs(p - k) < 1.05 || p < 1 || o.moving) { o.moving = o.tick(st.dt, w, st); if (o.moving) live = true; } }); pose(st, X); if (lead(st)) live = true;
+  if (p < 0.5) O[2].hold.visible = false; O[7].prints.forEach((q) => (q.o.visible = p > 0.5)); O[8].g.visible = O[8].g.visible && p > 0.5; O[4].scissors.visible = p > 0.5; O[5].g.userData.rib.scale.y = Math.max(0.01, smooth(p * 1.4 - 0.4)); const land = p >= 1 ? 1 : Math.pow(smooth(p), 6); UNDER.forEach((m) => { m.material.opacity = m.userData.o * land; m.visible = land > 0.01; });
+  return live; };
+W.after = () => { label(st, hx.x); if (P.fresh && !D && !W.away) { P.fresh = false; over = P.on ? pick() : null; root.style.cursor = over ? (st.p < 0.5 ? 'grab' : 'pointer') : ''; tags.forEach((t) => t.a.classList.toggle('at', !!over && over.k === t.k)); } };
+
+/* ---------- hands ---------- */
+const ray = new THREE.Raycaster(), at = new THREE.Vector2(), up = (o, k) => { while (o) { if (o.userData[k] !== undefined) return o.userData[k]; o = o.parent; } }, pick = () => { ray.setFromCamera(at.set(P.x, P.y), S.cam); const h = ray.intersectObjects(O.filter((o) => o && o.g.visible).map((o) => o.g), true).find((h) => h.object.visible); if (!h) return null; let d = h.object; while (d && d !== O[6].dragon) d = d.parent; return { k: up(h.object, 'k'), tile: up(h.object, 'tile'), print: up(h.object, 'print'), cv: up(h.object, 'cv'), dragon: !!d }; };
+const used = (k) => part(k).querySelector('.hint')?.classList.add('used'), jump = (k) => scrollTo({ top: mv.middle(k), behavior: still ? 'auto' : 'smooth' });
+const lineup = $$('#awards li'), mark = () => lineup.forEach((l, i) => l.classList.toggle('on', i === O[7].first)), go = (k, h) => { used(k); if (k === 3) O[3].act(h?.tile); else if (k === 7) { O[7].act(h?.print); mark(); } else O[k].act(); if (k === 2) next(2).textContent = O[2].sent ? 'Read it again' : 'Share the note'; if (k === 6) next(6).textContent = O[6].hp > 0 ? 'Attack' : 'Fight again'; if (k === 3) say.setAttribute('aria-label', `Say: ${O[3].say()}`); st.wake(); };
+for (let k = 1; k < 8; k++) next(k).addEventListener('click', () => go(k)); mark(); lineup.forEach((l, i) => { const f = () => { if (O[7].first !== i) { O[7].act(i); mark(); st.wake(); } }; l.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && f()); l.addEventListener('focusin', f); });
+say.setAttribute('aria-label', `Say: ${O[3].say()}`); say.addEventListener('click', () => { O[3].speak(); st.wake(); });
+const point = (e) => { P.x = S.x; P.y = S.y; P.on = e.pointerType === 'mouse' && !e.target.closest?.('a,button'); P.fresh = true; };
+W.down = (e) => { if (e.button || e.target.closest?.('a,button')) return; point(e); const h = pick(); if (h) { D = { h, x: e.clientX, X: e.clientX, y: e.clientY, t: e.timeStamp, drag: false }; if (st.p < 0.5) root.classList.add('hold'); } };
+W.move = (e) => { point(e); if (!D || st.p > 0.5) return; if (!D.drag && Math.abs(e.clientX - D.X) > 7) { D.drag = true; D.x = e.clientX; } if (!D.drag) return; const da = ((e.clientX - D.x) / S.vw) * (st.tall ? 4 : 7), dt = Math.max(0.004, (e.timeStamp - D.t) / 1000); spin.a += da; spin.v = mix(spin.v, clamp(da / dt, -12, 12), 0.4); D.x = e.clientX; D.t = e.timeStamp; st.wake(); };
+W.up = (e) => { if (!D) return; const d = D; D = null; root.classList.remove('hold'); P.fresh = true; st.wake(); if (e.type !== 'pointerup' || d.drag || Math.hypot(e.clientX - d.X, e.clientY - d.y) > 9) return; const n = Math.round(st.p); if (n === 0 && d.h.dragon) { loop.to = Math.round(loop.to) + 1; st.wake(); return; } if (d.h.k !== n) return jump(d.h.k); if (d.h.cv) { document.querySelector('header a[href*=".pdf"]').click(); return; } go(n, d.h); };
+
+Object.assign(W.debug, { O, C, P, pick, WIDE, TALL, OPENW, OPENT, parts, spin, hx, loop, jump }); };
+return W; }

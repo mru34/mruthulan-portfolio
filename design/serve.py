@@ -3,7 +3,7 @@
 The same as `python -m http.server`, with three differences:
 - a longer queue of waiting connections: the homepage asks for about thirty modules at once, and the standard server's
   queue of five refused some of them now and then;
-- it can send part of a file, as the live server does. Without that a browser cannot skip about in Cue's film;
+- it can send part of a file, as the live server does. Without that a browser cannot skip about in the recordings;
 - a lag recorder: the pages it serves (never the published ones) report every slow frame, printed here as a line that starts
   with LAG, with where the visitor was and what the browser was doing.
 """
@@ -22,10 +22,10 @@ RECORDER = r"""<script>/* only on the local server: design/serve.py */(() => {
   let until = 0, on = false, did = '', at = 0, all = [], slow = [], busy = [];
   try { new PerformanceObserver((q) => { for (const e of q.getEntries()) if (e.duration > 50) busy.push([Math.round(e.startTime), Math.round(e.duration), Math.round(e.renderStart ? e.renderStart - e.startTime : 0), ...e.scripts.filter((s) => s.duration > 8).map((s) => `${s.invoker || ''} ${s.sourceFunctionName || ''} ${(s.sourceURL || '').split('/').pop().split('?')[0]}:${s.sourceCharPosition} ${Math.round(s.duration)} (styles ${Math.round(s.forcedStyleAndLayoutDuration)})`)].join(' ')); }).observe({ type: 'long-animation-frame' }); } catch {}
   const send = () => { if (!slow.length) { all = []; busy = []; return; }
-    const s = all.sort((a, b) => a - b), v = document.querySelector('#film'), q = v?.getVideoPlaybackQuality?.(), m = performance.memory, c = document.querySelector('#three');
+    const s = all.sort((a, b) => a - b), v = document.querySelector('.cinema video'), q = v?.getVideoPlaybackQuality?.(), m = performance.memory, c = document.querySelector('#stage');
     navigator.sendBeacon('/__lag', JSON.stringify({ min: +(performance.now() / 60000).toFixed(1), page: location.pathname, did, frames: s.length, usual: +(s[s.length >> 1] || 0).toFixed(1), slow: slow.slice(0, 30).join(' '), more: Math.max(0, slow.length - 30), busy: busy.slice(0, 8), heap: m && Math.round(m.usedJSHeapSize / 1e6), points: c && `${c.width}x${c.height}`, win: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, film: v && `${v.currentTime.toFixed(1)}s x${v.playbackRate} ready${v.readyState} dropped ${q?.droppedVideoFrames}/${q?.totalVideoFrames}`, elements: document.getElementsByTagName('*').length, loaded: !!window.__whole }));
     all = []; slow = []; busy = []; };
-  let l = 0; const tick = (n) => { const g = n - l; if (l) { all.push(g); if (g > 24) slow.push(`${Math.round(g)}@${window.__m?.p.toFixed(1)}+${Math.round(n - at)}`); } l = n; if (n < until && !document.hidden) requestAnimationFrame(tick); else { on = false; l = 0; send(); } };
+  let l = 0; const tick = (n) => { const g = n - l; if (l) { all.push(g); if (g > 24) slow.push(`${Math.round(g)}@${window.__d?.cur?.st.p.toFixed(1)}+${Math.round(n - at)}`); } l = n; if (n < until && !document.hidden) requestAnimationFrame(tick); else { on = false; l = 0; send(); } };
   const go = (what) => { const n = performance.now(); if (n > until) at = n; until = n + 2200; did = what; if (!on) { on = true; l = 0; requestAnimationFrame(tick); } };
   addEventListener('wheel', (e) => go(e.deltaY > 0 ? 'scroll down' : 'scroll up'), { passive: true, capture: true }); addEventListener('touchmove', () => go('swipe'), { passive: true, capture: true });
   addEventListener('keydown', (e) => go('key ' + (e.key.length > 1 ? e.key : 'letter')), true); addEventListener('click', (e) => go('click ' + (e.target.closest?.('a,button')?.textContent || 'page').trim().slice(0, 24)), true); addEventListener('popstate', () => go('back/forward'));
@@ -33,11 +33,11 @@ RECORDER = r"""<script>/* only on the local server: design/serve.py */(() => {
   if (/[?&](quiet|still)\b/.test(location.search)) { history.replaceState = () => {}; if (/still/.test(location.search)) history.pushState = () => {}; }
   // ?drive: the page goes round the site by itself for a minute, so that it can be measured in anybody's own browser
   if (/[?&]drive\b/.test(location.search)) (async () => {
-    const w = (t) => new Promise((r) => setTimeout(r, t)), tab = (t) => { go('tab ' + t); [...document.querySelectorAll('.idx button')].find((x) => x.textContent.trim() === t)?.click(); }, to = (u) => { go('open ' + u); window.__go(new URL(u, location.href).href); }, roll = async (n, d) => { for (let i = 0; i < n; i++) { go(d > 0 ? 'scroll down' : 'scroll up'); scrollBy({ top: d, behavior: 'instant' }); await w(40); } };
-    while (!(window.__m?.open > 9)) await w(100); await w(3000);
+    const w = (t) => new Promise((r) => setTimeout(r, t)), to = async (key, sec) => { go(`open ${key} ${sec || ''}`); __d.go({ key, sec }); await w(3000); }, roll = async (n, d) => { for (let i = 0; i < n; i++) { go(d > 0 ? 'scroll down' : 'scroll up'); scrollBy({ top: d, behavior: 'instant' }); await w(40); } };
+    while (!document.documentElement.classList.contains('ready')) await w(100); await w(3000);
     // ?drive&pages: only opens pages, fifteen of them
-    if (/pages/.test(location.search)) for (let i = 0; i < 5; i++) for (const u of ['boss-breaker.html', 'cue-slides.html', 'index.html']) { to(u); await w(2400); }
-    else for (let lap = 0; lap < 3; lap++) { tab('Boss Breaker'); await w(2600); tab('Cue Slides'); await w(2600); tab('KnowCad'); await w(2600); to('boss-breaker.html'); await w(3000); to('cue-slides.html'); await w(3000); await roll(20, 100); await w(2600); to('index.html'); await w(3000); await roll(26, 120); await w(2600); await roll(26, -120); await w(2600); }
+    if (/pages/.test(location.search)) for (let i = 0; i < 5; i++) for (const k of ['boss-breaker', 'cue-slides', 'home']) await to(k);
+    else { await roll(180, 60); await w(1500); await to('home', 'meant'); await to('meant'); await roll(120, 60); await w(1500); await to('home', 'meant'); await to('about'); await roll(90, 60); await to('home', 'contact'); await roll(120, -90); }
     slow.push('done'); send(); document.title = 'Test finished, you can close this tab';
   })();
 })();</script>"""

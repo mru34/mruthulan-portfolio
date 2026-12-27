@@ -4,17 +4,17 @@ Personal portfolio for Senthil Nathan Mruthulan at [mruthulan.com](https://mruth
 
 ## How it works
 
-Every page is one full-screen stage: a few words on the left, one 3D object on the right, and one light behind them. Scrolling moves from stop to stop. The homepage has eleven (the name, six projects, three awards, contact); each project page and About work the same way.
+Every page stands in one 3D studio that never closes. Behind the words there is one canvas; scrolling moves the camera from step to step, and opening a project is a camera trip to another part of the same room, not a new page load. The homepage has nine steps (the name, six projects, awards, contact); each project page and About have five to eight.
 
-- `js/site/data.js`: what the projects and awards say. `js/site/pages.js`: the markup of every page, as plain strings.
-- `js/site/engine.js`: the moving part. The scroll picks a place; one spring carries the words, the light and the 3D there together, and when the wheel stops the scene glides on to the next stop. `home.js`, `project.js` and `about.js` say what stands at each stop; `objects.js` makes the 3D; `board.js` is the split-flap board.
-- `js/site/app.js`: changes page without a reload. The canvas stays, so an object that is on both pages never blinks. Every page is still a real file at its own address, and back, forward and open in a new tab work.
-- `js/3d/stage.js`: the one three.js renderer. The light it reflects is worked out beforehand (`design/bake_env.mjs`), which saves a first visit about two seconds.
-- `js/lib/ticker.js`: the one frame loop. It stops when nothing moves.
+- `js/site/words.js`: what every page says, its markup, its titles, and where the camera stands at each step.
+- `js/site/app.js`: the shell. One renderer, one loop that stops when nothing moves, the trips between pages, addresses, back and forward. Every page is still a real file at its own address.
+- `js/site/world.js`: how the scroll becomes a place along the page. `home.js` and `project.js` turn that into a camera and objects; `sets.js` says what stands on each project page and what its buttons do.
+- `js/site/studio.js`: the room, the light and the reflections. `props.js`, `bits.js`, `real.js` and `shots.js` make the objects and the pictures on them.
+- `js/pics.js`: a worker that fetches and unpacks the pictures, so the page never stops for one.
 
-On a first load the page holds still, with a thin bar, until everything can move without a hitch (never longer than 12 seconds). Cue's film is asked for last.
+The words are on screen first, usually within half a second, and can be scrolled at once; the 3D joins them when it is ready.
 
-**Without the 3D** (no JavaScript, no WebGL, data saver) the same HTML is a normal page: the words one under another, with pictures. Add `?plain` to an address to see it. With reduced motion on, the stops change at once instead of gliding.
+**Without the 3D** (no JavaScript, no graphics chip, data saver, or a file that never came) the same HTML is a normal page: the words one under another, with pictures. Add `?plain` to an address to see it. With reduced motion on, nothing glides.
 
 ### Rules the design depends on
 
@@ -31,7 +31,7 @@ On a first load the page holds still, with a thin bar, until everything can move
 
 ## Editing and rebuilding
 
-Words are in `js/site/data.js` and `js/site/pages.js`; page titles, descriptions and what search engines read are in `design/build_site.py`. Never edit the generated HTML.
+Words and page titles are in `js/site/words.js`; descriptions and what search engines read are in `design/build_site.py`. Never edit the generated HTML.
 
 ```
 python design/build_site.py          # needs Python 3 and Node 20 or newer
@@ -41,13 +41,21 @@ This writes every page, `sitemap.xml`, `llms.txt` and `sw.js`, and stamps every 
 
 ```
 python design/build_3d_assets.py     # screen textures from the real captures, into assets/3d/
-python design/build_name_fonts.py    # each project's name font, into assets/fonts/name-*.woff2
-npm run vendor:three                 # three.js, bundled and minified, into js/vendor/three/
-node design/bake_env.mjs 128         # the studio light (after changing three.js); serve on :8000 first
-npm run og                           # the link-preview pictures; serve on :8000 first
+npm run vendor:three                 # three.js, only the parts the site uses, into js/vendor/three/
+node design/bake.mjs <folder>        # the pictures on the 3D objects, drawn once: after changing one in js/site/
+python design/bake.py <folder>       #   ...and packed into assets/studio/baked/ and js/site/baked.js
+node design/bake_letters.mjs         # the 3D letters of the page names: after changing a name
+npm run og                           # the link-preview pictures
 ```
 
-Tests: `npm install` and `python -m pip install -r design/requirements-dev.txt` once, then `npm test` (pure logic), `python -m pytest tests -q` (what the generator writes) and `npm run smoke` (the whole site in a browser, about two minutes; serve on :8000). `npm run perf` times every frame of a scroll and of the page changes; run it with nothing else going on.
+The last four need Chrome and `python design/serve.py` running.
+
+Tests: `npm install` and `python -m pip install -r design/requirements-dev.txt` once, then `npm test` (words and three.js), `python -m pytest tests -q` (what the generator writes) and `npm run smoke` (the whole site in a browser, about a minute; with `python design/serve.py` running). In `tests/browser` there are also:
+
+- `hits.mjs <page> [390 844]`: no two objects ever pass through each other, at any point of the scroll.
+- `trips.mjs <mouse|phone|calm>`: going back and forth between pages impatiently. `phone.mjs`: a phone whose address bar slides away.
+- `settle.mjs`, `zero.mjs`: moving the mouse while it loads, and a window that is hidden or has no size, never leave a black screen.
+- `fresh.mjs`: how long a first visit takes, also on a slow connection. `perf.mjs`: every frame, timed; run it with nothing else going on. A browser that has just started also prepares its own window the first time an address changes, which shows up as one or two slow frames.
 
 ## Commits
 
@@ -65,7 +73,7 @@ The custom domain is `mruthulan.com` (set in the Pages settings; the `CNAME` fil
 
 ## Analytics
 
-The Google Analytics 4 measurement ID is configured in `js/analytics.js`. The question appears as a slim bar once a visitor scrolls into the page, and the tag loads only after they choose **Yes**; the choice is stored in that browser and can be changed on the privacy page. After consent the site sends `case_open`, `resume_click`, `proof_post_click` (with the project), `press_viewer_open`, `press_article_click`, `contact_copy_email`, `contact_open_mail_app`, `contact_open_linkedin` and `contact_open_github`. No names, email addresses or free text are sent.
+The Google Analytics 4 measurement ID is configured in `js/analytics.js`. The question appears as a slim bar once a visitor scrolls into the page, and the tag loads only after they choose **Yes**; the choice is stored in that browser and can be changed on the privacy page. After consent the site sends `case_open` (with the project), `resume_click`, `evidence_open`, `code_open`, `contact_open_mail_app`, `contact_open_linkedin` and `contact_open_github`. No names, email addresses or free text are sent.
 
 ## Link previews
 
@@ -73,7 +81,7 @@ Each page shares with a picture of its own first screen (`assets/og/<page>.jpg`,
 
 ## Fonts
 
-Archivo, Atkinson Hyperlegible and JetBrains Mono are served from `assets/fonts/` (latin subsets, OFL; see `assets/fonts/LICENSES.txt`). `css/site.css` declares them and every page preloads Archivo, the name and board font, and Atkinson Hyperlegible, so the first paint never waits on another domain. Geist, Bricolage Grotesque, Spline Sans and each project's name font load only when a page uses them.
+Instrument Sans is the site's font, served from `assets/fonts/` (a latin subset, OFL; see `assets/fonts/LICENSES.txt`), so a visit never touches another company's server. Albert Sans and Space Grotesk are only used to draw the screens on the 3D objects (`design/bake.mjs`). The other fonts in that folder belong to the earlier design and are not loaded.
 
 ## Résumé
 

@@ -3,7 +3,7 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-film]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || !window.HTMLDialogElement) return;
   e.preventDefault(); e.stopPropagation();
   const box = document.createElement('dialog'), v = document.createElement('video'), x = document.createElement('button');
-  box.className = 'cinema'; box.setAttribute('aria-label', `Recording of ${document.title}`); x.className = 'go'; x.textContent = 'Close';
+  box.className = 'cinema'; box.setAttribute('aria-label', `Recording of ${document.title}`); x.textContent = 'Close';
   Object.assign(v, { src: a.href, controls: true, muted: true, playsInline: true, loop: true });
   box.append(v, x); document.body.append(box); box.showModal(); v.play().catch(() => {});
   const shut = () => box.close();

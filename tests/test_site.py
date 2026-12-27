@@ -38,6 +38,11 @@ def text_of(markup):
     return re.sub(r'\s+', ' ', ' '.join(p.parts))
 
 
+def words_of(markup):
+    """The same, but a place where a long word may break (<wbr>) does not cut it in two."""
+    return text_of(markup.replace('<wbr>', ''))
+
+
 BANNED = ['innovative', 'seamless', 'cutting-edge', 'passionate', 'empower', 'leverage', 'elevate', 'journey',
           'crafted', 'unlock', 'robust', 'delve']
 
@@ -64,7 +69,7 @@ def test_the_generator_and_the_pages_list_the_same_projects():
 
 
 def test_the_words_are_in_the_html_without_any_script():
-    home = text_of(LIVE['index.html'])
+    home = words_of(LIVE['index.html'])
     for words in ('Mruthulan Senthil Nathan', 'I co-founded Cue Slides', 'Co-founder, 2026 to now', 'Won Dell InnovateDash 2026',
                   '2nd runner-up, Dell InnovateFest 2026', 'Won the Autodesk Singapore Hackathon 2026', 'being tried out by a real barbershop',
                   'year-long software internship in 2027/28', bs.EMAIL):
@@ -102,7 +107,7 @@ def test_no_id_is_used_twice():
 def test_contact_links_and_their_events():
     for name in ('index.html', 'about.html'):
         for href, event in ((bs.GMAIL, 'contact_open_mail_app'), (bs.LINKEDIN, 'contact_open_linkedin'), (bs.GITHUB, 'contact_open_github'), (bs.RESUME, 'resume_click')):
-            assert re.search(rf'<a class="ico" href="{re.escape(bs.e(href))}"[^>]*data-event="{event}"', LIVE[name]), (name, event)
+            assert re.search(rf'<a [^>]*href="{re.escape(bs.e(href))}"[^>]*data-event="{event}"', LIVE[name]), (name, event)
         assert 'mailto:' not in LIVE[name], name
     assert LIVE['index.html'].count('data-event="case_open"') == 6
 
@@ -114,7 +119,7 @@ def test_words_that_do_not_belong():
         assert 'loomy' not in m.lower(), name
         assert not re.search(r'\+65|\b[89]\d{3} ?\d{4}\b', text_of(m)), f'{name}: a phone number'
     assert 'loomy' not in bs.build_sitemap()
-    assert 'private' not in text_of(re.search(r'<section class="say f-knowcad".*?</section>', LIVE['index.html'], re.S).group(0)).lower()
+    assert 'private' not in text_of(re.search(r'<section id="knowcad".*?</section>', LIVE['index.html'], re.S).group(0)).lower()
 
 
 def test_the_owner_is_quoted_exactly():
@@ -136,9 +141,11 @@ def test_every_picture_says_what_it_is():
             assert re.search(r'alt="[^"]{8,}"', img), (name, img)
 
 
-def test_the_film_never_loads_by_itself():
-    for m in LIVE.values():
-        assert '<video id="film" data-src=' in m and 'preload="none"' in m
+def test_a_recording_only_loads_when_it_is_asked_for():
+    """The live apps' recordings are links; js/site/film.js plays one over the page when it is clicked."""
+    links = [u for m in LIVE.values() for u in re.findall(r'<a [^>]*href="([^"]+\.mp4)"[^>]*data-film', m)]
+    assert links and all((ROOT / u).exists() for u in links)
+    assert not any('<video' in m or '<iframe' in m for m in PAGES.values())
 
 
 def test_import_map_points_every_module_at_a_stamped_file_that_exists():
@@ -152,7 +159,7 @@ def test_import_map_points_every_module_at_a_stamped_file_that_exists():
 
 def test_every_module_import_resolves_and_every_module_is_used():
     imports = bs.module_map()
-    own = [f for f in (ROOT / 'js').rglob('*.js') if 'vendor' not in f.parts and f.name not in ('script.js', 'analytics.js')]
+    own = [f for f in (ROOT / 'js').rglob('*.js') if 'vendor' not in f.parts and f.relative_to(ROOT).as_posix() not in ('js/script.js', 'js/analytics.js', bs.WORKER)]
     for f in own:
         for spec in re.findall(r'(?:\bfrom|\bimport)\s*\(?\s*[\'"]([^\'"]+)[\'"]', f.read_text(encoding='utf-8')):
             assert (f.parent / spec).resolve().exists() if spec.startswith('.') else spec in imports, (f.name, spec)
@@ -167,12 +174,32 @@ def test_the_code_fits_the_budget():
 
 
 def test_pictures_and_data_the_scenes_load_are_there():
-    js = ''.join(f.read_text(encoding='utf-8') for f in (ROOT / 'js/site').glob('*.js')) + (ROOT / 'js/3d/stage.js').read_text(encoding='utf-8')
-    found = set(re.findall(r'assets/[\w./-]+\.\w+', js))
-    assert len(found) > 15
-    assert sorted(f for f in found if not (ROOT / f).exists()) == []
+    js = ''.join(f.read_text(encoding='utf-8') for f in (ROOT / 'js/site').glob('*.js'))
+    asked = {u.removeprefix('assets/') for u in re.findall(r"['\"`]([\w./-]+\.(?:webp|png|jpg|json|mp4|pdf))['\"`]", js)}
+    assert len(asked) > 15
+    assert sorted(f for f in asked if not (ROOT / 'assets' / f).exists()) == []
 
 
-def test_the_light_is_the_one_the_stage_can_read():
-    raw = gzip.decompress((ROOT / 'assets/3d/env.bin.gz').read_bytes())
-    assert len(raw) == 384 * 512 * 4
+def test_every_finished_picture_is_there_and_none_is_left_over():
+    """design/bake.mjs and design/bake.py make them. Whether they are still up to date can only be seen in a browser: `npm run smoke`."""
+    baked = json.loads(re.search(r'BAKED = (\{.*\});', (ROOT / 'js/site/baked.js').read_text(encoding='utf-8')).group(1))
+    assert {v[0] for v in baked.values()} == {f.stem for f in (ROOT / 'assets/studio/baked').glob('*.webp')}
+    for name, m in LIVE.items():
+        key = 'home' if name == 'index.html' else name.removesuffix('.html')
+        asked = json.loads(re.search(r'for\(const f of (\[.*?\])\)', m).group(1))
+        assert asked and set(asked) == {v[0] for k, v in baked.items() if k.startswith(f'{key}/')}, name
+        assert sum((ROOT / f'assets/studio/baked/{f}.webp').stat().st_size for f in asked) < 2_200_000, name
+
+
+def test_the_letters_of_every_name_are_traced():
+    letters = json.loads((ROOT / 'assets/studio/letters.json').read_text(encoding='utf-8'))
+    for p in bs.PROJECTS:
+        assert p['name'] in letters['lines'], p['name']
+        assert set(p['name']) - {' '} <= set(letters['glyph']), p['name']
+
+
+def test_the_page_asks_no_other_company_for_anything():
+    for name, m in PAGES.items():
+        css = ' '.join(re.findall(r'<style>(.*?)</style>', m, re.S))
+        assert not re.search(r'url\(["\']?(?:https?:)?//', css), name
+        assert not re.search(r'<(?:script|link|img)[^>]+(?:src|href)="https?://(?!mruthulan\.com)', m), name

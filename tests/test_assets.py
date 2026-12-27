@@ -19,8 +19,6 @@ def test_each_name_font_is_small_and_has_every_letter_of_the_name(slug, name):
     assert path.stat().st_size < 12_000, path.stat().st_size
     cmap = TTFont(path).getBestCmap()
     assert all(ord(ch) in cmap for ch in set(name)), name
-    css = (ROOT / 'css' / 'site.css').read_text(encoding='utf-8')
-    assert f'url(../assets/fonts/name-{slug}.woff2)' in css
 
 
 import re  # noqa: E402
