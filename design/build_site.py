@@ -401,7 +401,8 @@ def build_sw():
 const CACHE = 'site-{h.hexdigest()[:12]}';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {{
-  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  // the version before this one is kept until the next: a page that was open during a release still needs its files, which the server no longer has
+  for (const k of (await caches.keys()).filter((k) => k !== CACHE).slice(0, -1)) await caches.delete(k);
   await self.clients.claim();
 }})()));
 self.addEventListener('fetch', (e) => {{
@@ -414,7 +415,7 @@ self.addEventListener('fetch', (e) => {{
 async function fromNetwork(r) {{
   const cache = await caches.open(CACHE);
   try {{
-    const res = await fetch(r);
+    const res = await fetch(r, {{ cache: 'no-cache' }});  // asked for anew: the browser itself would show the old page for ten minutes after a release
     if (res.ok) cache.put(r, res.clone());
     return res;
   }} catch (err) {{
@@ -429,7 +430,7 @@ async function fromCopy(r) {{
   if (kept) return kept;
   const res = await fetch(r, {{ cache: 'no-cache' }});
   if (res.ok && res.type === 'basic') cache.put(r, res.clone());
-  return res;
+  return res.ok ? res : (await caches.match(r)) || res;
 }}
 """
 
