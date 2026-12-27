@@ -53,6 +53,7 @@ The last four need Chrome and `python design/serve.py` running.
 Tests: `npm install` and `python -m pip install -r design/requirements-dev.txt` once, then `npm test` (words and three.js), `python -m pytest tests -q` (what the generator writes) and `npm run smoke` (the whole site in a browser, about a minute; with `python design/serve.py` running). In `tests/browser` there are also:
 
 - `hits.mjs <page> [390 844]`: no two objects ever pass through each other, at any point of the scroll.
+- `frames.mjs <width> <height> <page...>`: nothing is cut off by the edge while you read, and nothing lies over words that are up.
 - `trips.mjs <mouse|phone|calm>`: going back and forth between pages impatiently. `phone.mjs`: a phone whose address bar slides away.
 - `settle.mjs`, `zero.mjs`: moving the mouse while it loads, and a window that is hidden or has no size, never leave a black screen.
 - `fresh.mjs`: how long a first visit takes, also on a slow connection. `perf.mjs`: every frame, timed; run it with nothing else going on. A browser that has just started also prepares its own window the first time an address changes, which shows up as one or two slow frames.
