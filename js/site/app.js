@@ -16,7 +16,7 @@ const root = document.documentElement, H = Math.PI / 2, raf = () => new Promise(
 const { R, scene, cam } = stage(); cam.layers.enable(1); scene.fog = new THREE.Fog('#ffffff', 50, 90);
 // Sizes. The words are laid out for the screen with a phone's address bar showing (vh); the 3D is drawn for the screen without it (ch),
 // so nothing is measured or drawn again when the bar slides away, and no bare strip is left at the bottom.
-const probe = (h) => { const i = document.createElement('i'); i.style.cssText = `position:fixed;top:0;left:0;width:1px;height:100${h};visibility:hidden;pointer-events:none`; document.body.append(i); return i; }, short = probe('svh'), long = probe('lvh'), slim = matchMedia('(max-width:819px)');
+const probe = (h) => { const i = document.createElement('i'); i.style.cssText = `position:fixed;top:0;left:0;width:1px;height:100${h};visibility:hidden;pointer-events:none`; document.body.append(i); return i; }, short = probe('svh'), long = probe('lvh'), slim = matchMedia('(max-width:819px),(max-aspect-ratio:1/1)');
 let vw = 1, vh = 1, ch = 1, tall = false; const size = () => { const was = [vw, vh, ch].join(); vw = root.clientWidth || innerWidth || vw; vh = short.offsetHeight || innerHeight || vh; ch = Math.max(vh, long.offsetHeight); tall = slim.matches; return was !== [vw, vh, ch].join(); }; size();
 let cur = null, front = null, trip = null, after = null, touched = 0;
 
