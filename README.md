@@ -14,6 +14,8 @@ Every page stands in one 3D studio that never closes. Behind the words there is 
 
 The words are on screen first, usually within half a second, and can be scrolled at once; the 3D joins them when it is ready.
 
+The homepage opens with the name as real 3D letters, nothing in front of them, and one thing per project in a row underneath (`BIG`, `ROW` and `spell` in `home.js`; the same sums are in `.still` in `site.css`). On an upright screen one swipe goes one step (`scroll-snap` in `site.css`), big pictures load at half size (`js/pics.js`) and the floor has no reflection: together a quarter of the graphics memory.
+
 **Without the 3D** (no JavaScript, no graphics chip, data saver, or a file that never came) the same HTML is a normal page: the words one under another, with pictures. Add `?plain` to an address to see it. With reduced motion on, nothing glides.
 
 ### Rules the design depends on
@@ -90,8 +92,8 @@ Instrument Sans is the site's font, served from `assets/fonts/` (a latin subset,
 
 ## Résumé
 
-The current approved résumé is `design/resume/latest.pdf`, with its editable Word source at `design/resume/latest.docx` (approved 19 October 2026). These are the authoritative files; retain the approved template, colours, content and project dates when making future edits. Watsons and CGPA are intentionally omitted.
+The current approved résumé is `design/resume/latest.pdf` (28 December 2026). Edit `design/resume/resume.html` and run `node design/resume/make.mjs` to write it. `latest.docx` is the older October design and is not kept up to date. Watsons and CGPA are intentionally omitted.
 
-After approving a new PDF, replace `design/resume/latest.pdf` and its Word source, then run `python design/build_resume.py` and `python design/build_site.py`. The first command copies the exact approved PDF to `assets/Mruthulan-Senthil-Nathan-Resume.pdf` and the legacy address `assets/Senthil-Nathan-Mruthulan-Resume.pdf`. The second updates every résumé button with a content version so browsers request the latest file. Both stable PDF addresses continue to work. The sources under `design/` are excluded from the deployed site.
+After approving a new PDF, run `python design/build_resume.py` (copies it to `assets/Mruthulan-Senthil-Nathan-Resume.pdf` and the older address `assets/Senthil-Nathan-Mruthulan-Resume.pdf`, and redraws the page in the 3D scene, `assets/studio/cv.webp`), then `design/bake.mjs` and `design/bake.py` as above, then `python design/build_site.py`, which gives every résumé link a new version so browsers fetch the latest file. A test fails if any of these is left behind. The sources under `design/` are excluded from the deployed site.
 
 `python design/build_resume.py --private` copies the approved PDF to `private/Mruthulan-Senthil-Nathan-Resume.pdf` for application edits. Add a phone number to your private Word/PDF copy if needed; the public résumé contains no phone number.

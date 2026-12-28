@@ -13,9 +13,6 @@ main{position:relative;z-index:1}
 section{height:150svh}
 section.end{height:112svh}
 .in{position:sticky;top:0;height:100svh;padding:0 var(--x)}
-h1 span{display:inline-block;overflow:hidden;padding:.06em .04em .24em 0;margin-bottom:-.24em}
-h1 i{display:inline-block;font-style:normal;transform:translateY(115%)}
-.on h1 i{transform:none;transition:transform .75s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i)*16ms)}
 .act{display:flex;gap:10px;margin-top:30px;font-size:17px;font-weight:500}
 .act a{color:var(--bg)}
 .act a,.act button{padding:12px 20px;border-radius:var(--r,8px);border:0;cursor:pointer;background:var(--ink);color:var(--bg);transition:background .2s, color .2s;white-space:nowrap}
@@ -57,7 +54,7 @@ h1 i{display:inline-block;font-style:normal;transform:translateY(115%)}
   header{padding:18px var(--x);font-size:16px}
   header nav{gap:13px}
   header nav a:nth-child(2){display:none}
-  .t.t{left:var(--x);right:var(--x);width:auto;top:auto;bottom:9svh;transform:none;display:block}
+  .t.t{left:var(--x);right:var(--x);width:auto;top:auto;bottom:var(--low);transform:none;display:block}
   .t.t p{font-size:18px;margin-top:10px}
   .t.t .f{font-size:16px;margin-top:6px}
   .act,.t.t .act{margin-top:16px;font-size:16px}
@@ -69,8 +66,6 @@ h1 i{display:inline-block;font-style:normal;transform:translateY(115%)}
   .mail{top:15svh}
   .mail p{font-size:18px}
   .mail a.m{white-space:normal;overflow-wrap:anywhere;font-size:9vw}}
-@media (prefers-reduced-motion:reduce){
-  h1 i,.on h1 i{transform:none;transition:none}}
 @font-face{font-family:"Instrument Sans";font-weight:400 600;font-display:swap;src:url(../assets/fonts/instrument-sans-latin.woff2) format("woff2")}
 @font-face{font-family:"Albert Sans";font-weight:400 700;font-display:swap;src:url(../assets/fonts/albert-sans-latin.woff2) format("woff2")}
 @font-face{font-family:"Space Grotesk";font-weight:400;font-display:swap;src:url(../assets/fonts/space-grotesk-latin.woff2) format("woff2")}
@@ -81,23 +76,23 @@ main:focus{outline:none}
 .dark header,.dark .dots{--ink:#f4f7ff;--soft:#d3ddfb;--dot:rgba(255,255,255,.34)}
 header{color:var(--ink);transition:color .3s}
 /* What a page opens with, as a finished picture (design/stills.mjs), there with the first words until the 3D takes over. --u is how
-   long one unit of the 3D's world is on this screen: the same sums as the camera in js/site/home.js (WIDE[0], W.measure) and, for a
+   long one unit of the 3D's world is on this screen: the same sums as the camera in js/site/home.js (BIG, W.measure) and, for a
    page with its name standing in the room (.titled), js/site/project.js (frames). x, y and w say where the picture goes, in those
    units, from the point the camera looks at (--cx, --cy); --ht is where the words begin.
    It is as tall as the page's first step, and stays on the screen as long as the words of that step do. */
-.still{position:absolute;top:0;left:0;right:0;height:300svh;opacity:0;transition:opacity .3s}
+.still{position:absolute;top:0;left:0;right:0;height:220svh;opacity:0;transition:opacity .3s}
 .titled.still{height:125svh}
 .still picture{display:block;position:sticky;top:0;height:100svh;container-type:size;overflow-x:clip}
 .still picture::before{content:"";position:absolute;inset:0;background:var(--skyw) 0 0/100% 100% no-repeat}
-.still img{--u:clamp(7.657cqh,6.01cqw,11.236cqh);--cx:70cqw;--cy:51.75cqh;position:absolute;display:block;height:auto;max-width:none;width:calc(var(--u)*var(--ww));left:calc(var(--cx) + var(--u)*var(--xw));top:calc(var(--cy) + var(--u)*var(--yw))}
+.still img{--u:min(calc(100cqw/28.4),calc((var(--ht,78cqh) - 92px)/9.9));--cx:50cqw;--cy:calc((var(--ht,78cqh) + 76px)/2);position:absolute;display:block;height:auto;max-width:none;width:calc(var(--u)*var(--ww));left:calc(var(--cx) + var(--u)*var(--xw));top:calc(var(--cy) + var(--u)*var(--yw))}
 .titled.still img{--u:min(calc(93cqw/var(--rww)),calc((var(--ht,75cqh) - 24px - 10cqh)/var(--rhw)));--cx:50cqw;--cy:calc((var(--ht,75cqh) - 24px + 10cqh)/2)}
 .on .still{opacity:1}
 .plain .still{display:none}
 @supports not (width:1cqh){.still{display:none}}
-@media (max-height:479px){.still img{--cy:54cqh}}
+@media (max-height:479px){.still:not(.titled) img{--u:min(calc(100cqw/28.4),calc((var(--ht,78cqh) - 70px)/9.9));--cy:calc((var(--ht,78cqh) + 54px)/2)}}
 @media (max-width:819px),(max-aspect-ratio:1/1){
   .still picture::before{background-image:var(--skyt)}
-  .still img{--u:min(calc(100cqw/9.2),calc((var(--ht,50cqh) - 58px)/8.5));--cx:50cqw;--cy:calc((var(--ht,50cqh) + 42px)/2);width:calc(var(--u)*var(--wt));left:calc(var(--cx) + var(--u)*var(--xt));top:calc(var(--cy) + var(--u)*var(--yt))}
+  .still img{--u:min(calc(100cqw/11.2),calc((var(--ht,50cqh) - 58px)/4.7));--cx:50cqw;--cy:calc((var(--ht,50cqh) + 42px)/2);width:calc(var(--u)*var(--wt));left:calc(var(--cx) + var(--u)*var(--xt));top:calc(var(--cy) + var(--u)*var(--yt))}
   .titled.still img{--u:min(calc(96cqw/var(--rwt)),calc((var(--ht,60cqh) - 24px - 8.5cqh)/var(--rht)));--cx:50cqw;--cy:calc((var(--ht,60cqh) - 24px + 8.5cqh)/2)}
 }
 #stage{opacity:0;transition:opacity .3s}
@@ -113,17 +108,16 @@ header{color:var(--ink);transition:color .3s}
   header nav a:first-child{display:none}}
 :where(.home) #signalbridge,:where(.home) #awards{--ink:#f4f7ff;--soft:#aebde8;--onhot:#0a1638;--quiet:rgba(255,255,255,.15);--quiet2:rgba(255,255,255,.26);--line:rgba(255,255,255,.2);--dot:rgba(255,255,255,.34)}
 :where(.home) #signalbridge,:where(.home) #awards{color:var(--ink)}
-:where(.home) h1,:where(.home) h2,:where(.home) .mail a.m{font-weight:500;letter-spacing:-.05em;line-height:.98}
-:where(.home) #top{height:300svh}
-:where(.home) h1{font-size:min(7.7vw, 17svh)}
+:where(.home) h2,:where(.home) .mail a.m{font-weight:500;letter-spacing:-.05em;line-height:.98}
+:where(.home) #top{height:220svh}
+:where(.home) h1{font-weight:600;font-size:clamp(21px, 1.75vw, 32px);letter-spacing:-.03em;line-height:1.2}
 @media (min-width:820px) and (min-aspect-ratio:1001/1000){
   :where(.home) .t:not(.aw){width:min(33vw, 640px)}}
-:where(.home) h1 span:first-of-type{display:table}
-:where(.home) .hero{position:absolute;left:var(--x);bottom:8svh;width:54vw}
-:where(.home) .lead{font-size:clamp(18px, 1.4vw, 26px);line-height:1.42;margin-top:1.6svh}
-:where(.home) .lead p{max-width:36ch}
+:where(.home) .hero{position:absolute;left:var(--x);right:var(--x);bottom:6.5svh}
+:where(.home) .lead{display:grid;grid-template-columns:1fr auto;column-gap:5vw;font-size:clamp(17px, 1.3vw, 24px);line-height:1.42;margin-top:6px}
+:where(.home) .lead p{grid-column:1;max-width:none}
 :where(.home) .lead p + p{color:var(--soft);margin-top:4px}
-:where(.home) .lead .act{margin-top:26px}
+:where(.home) .lead .act{grid-column:2;grid-row:1/3;align-self:end;margin:0}
 :where(.home) .act{font-size:16px;gap:8px}
 :where(.home) .act a{color:#fff}
 :where(.home) #signalbridge .act a,:where(.home) #awards .act a{color:#0a1638}
@@ -140,18 +134,15 @@ header{color:var(--ink);transition:color .3s}
 :where(.home) .mail a.m{font-size:min(2.75vw, 7svh)}
 :where(.home) .mail .act{margin-top:24px}
 :where(.home) .parts{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.004;will-change:opacity}
-:where(.home) .parts a{position:absolute;left:0;top:0;display:block;will-change:transform;line-height:1.25;padding:6px 0;white-space:nowrap}
-:where(.home) .parts b{display:block;font-weight:600;font-size:clamp(19px, 1.55vw, 28px);letter-spacing:-.025em}
-:where(.home) .parts span{display:block;color:var(--soft);font-size:clamp(16px, 1.08vw, 19px)}
+:where(.home) .parts a{position:absolute;left:0;top:0;display:block;will-change:transform;line-height:1.25;padding:8px 0;width:13.4vw;text-align:center}
+:where(.home) .parts b{display:block;font-weight:600;font-size:clamp(16px, 1.4vw, 26px);letter-spacing:-.025em}
+:where(.home) .parts span{display:block;color:var(--soft);font-size:clamp(16px, 1.05vw, 19px)}
+@media (max-width:1180px){:where(.home) .parts span{display:none}}
 :where(.home) .parts a:hover b,:where(.home) .parts a.at b{color:#b3270c}
-:where(.home) .parts .l{text-align:right}
-:where(.home) .parts i{position:absolute;left:0;top:0;height:1.5px;width:100px;transform-origin:0 50%;background:var(--ink);opacity:.45}
 :where(.home) .parts.up a{pointer-events:auto}
 @media (min-width:820px) and (min-aspect-ratio:1001/1000) and (max-height:700px){
-  :where(.home) h1{font-size:14svh}
-  :where(.home) .hero{bottom:6svh}
-  :where(.home) .lead{font-size:17px;margin-top:.6svh}
-  :where(.home) .lead .act{margin-top:14px}
+  :where(.home) .hero{bottom:5svh}
+  :where(.home) .lead{font-size:17px;margin-top:2px}
   :where(.home) .aw.aw h2{font-size:44px}
   :where(.home) .aw ul{margin-top:14px}
   :where(.home) .aw li a{padding:10px 0}
@@ -159,19 +150,17 @@ header{color:var(--ink);transition:color .3s}
 @media (max-width:819px),(max-aspect-ratio:1/1){
   :where(.home) .t.t p.hint{font-size:16px;margin-top:10px}
   :where(.home) .act a,:where(.home) .act button{padding:11px 16px}
-  :where(.home) .hero{width:auto;right:var(--x);bottom:9svh}
-  :where(.home) h1{font-size:15.2vw}
-  :where(.home) h1 span{display:table}
-  :where(.home) .lead{margin-top:10px}
+  :where(.home) .hero{bottom:var(--low)}
+  :where(.home) #top{height:100svh}
+  :where(.home) h1{font-size:25px}
+  :where(.home) .lead{display:block;font-size:18px;margin-top:6px}
   :where(.home) .lead .act{margin-top:16px}
   :where(.home) .t h2{font-size:42px}
-  :where(.home) .mail{bottom:10svh}
+  :where(.home) .mail{bottom:var(--low)}
   :where(.home) .mail a.m{font-size:8.2vw}
-  :where(.home) .parts b{font-size:16px}
-  :where(.home) .parts span,:where(.home) .parts i{display:none}
-  :where(.home) .parts a{text-align:center !important;padding:10px 6px}}
+  :where(.home) .parts{display:none}}
 @media (max-width:819px) and (max-height:700px){
-  :where(.home) h1{font-size:min(12vw, 8svh)}
+  :where(.home) h1{font-size:23px}
   :where(.home) .lead{font-size:16px}
   :where(.home) .lead .act{margin-top:12px}
   :where(.home) .aw.aw h2{font-size:34px}
@@ -234,7 +223,7 @@ header{color:var(--ink);transition:color .3s}
   :where(.page) .act{margin-top:20px}
   :where(.page) .lead{font-size:17px;bottom:5svh}}
 @media (max-width:819px),(max-aspect-ratio:1/1){
-  :where(.page) .t.t{left:var(--x);right:var(--x);width:auto;top:auto;bottom:7svh;transform:none}
+  :where(.page) .t.t{left:var(--x);right:var(--x);width:auto;top:auto;bottom:var(--low);transform:none}
   :where(.page) .t.t p{font-size:17.5px;margin-top:10px;max-width:none}
   :where(.page) .t.t p.sm{font-size:16px;margin-top:10px}
   :where(.page) .t.t .hint{font-size:16px;margin-top:10px}
@@ -244,7 +233,7 @@ header{color:var(--ink);transition:color .3s}
   :where(.page) .t li{font-size:18.5px;padding:9px 0}
   :where(.page) .t.t blockquote{font-size:25px}
   :where(.page) .act a,:where(.page) .act button{padding:11px 16px}
-  :where(.page) .lead{display:block;bottom:7svh;font-size:18px}
+  :where(.page) .lead{display:block;bottom:var(--low);font-size:18px}
   :where(.page) .lead p.f{font-size:16px;margin-top:6px}
   :where(.page) .lead .act{justify-content:flex-start;margin-top:16px}
   :where(.page) .find{margin-top:14px}
@@ -264,12 +253,28 @@ header{color:var(--ink);transition:color .3s}
   :where(.page) .act{gap:6px}
   :where(.page) .act a,:where(.page) .act button{padding:10px 13px;font-size:16px}}
 
+/* ---------- on an upright screen a step is one screen tall, and one swipe goes one step: a thumb can never come to rest halfway,
+   where the words of neither step are up. Steps with a list stay longer; they scroll inside before they let go. --low keeps the
+   words clear of the question about analytics, which sits under them ---------- */
+@media (max-width:819px),(max-aspect-ratio:1/1){
+  :root{--low:max(8svh, 74px)}
+  :where(.home,.page) main>section:not(#top){height:100svh}
+  .page main>section:has(li){height:150svh}
+  .page main>section.long{height:120svh}
+  :where(.home,.page) main>section.end:last-child{height:100svh;height:100lvh}}
+@media (max-width:819px) and (pointer:coarse),(max-aspect-ratio:1/1) and (pointer:coarse){
+  html:not(.plain){scroll-snap-type:y mandatory}
+  html:not(.plain) .world:not(.aside) main>section{scroll-snap-align:start;scroll-snap-stop:always}
+  html.going{scroll-snap-type:none}}
+
 /* ---------- around every page ---------- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:fixed;left:12px;top:-60px;z-index:60;padding:12px 18px;border-radius:99px;background:var(--ink);color:#fff}.skip:focus{top:12px}
 header>div{display:flex;align-items:center;gap:22px}header a{padding:12px 0;margin:-12px 0}
 .back{display:flex;align-items:center;gap:5px}.back svg{width:17px;height:17px;margin-left:-4px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.at-home .back{display:none}
 [data-live]:not(.on,.plain) header{opacity:0}
+/* the name stands there already, as tall as the room */
+.at-home:not(.plain):has(.home:not([data-at])) .me,.at-home:not(.plain):has(.home[data-at="0"]) .me{visibility:hidden}
 .mail p.foot{display:flex;flex-wrap:wrap;gap:0 26px;max-width:none;margin-top:14px;font-size:16px;color:var(--soft)}.foot a{padding:10px 0}.foot a:hover{color:var(--hot)}
 /* the 3D draws a project's name. If that takes long (a slow connection), the name shows as plain words until then */
 .page h1{position:absolute;left:var(--x);right:var(--x);top:44%;transform:translateY(-50%);text-align:center;font-weight:500;font-size:min(13vw,190px);letter-spacing:-.05em;line-height:.95;opacity:0;pointer-events:none;animation:late .2s 2.5s forwards}.ready .page h1{animation:none}
@@ -285,7 +290,7 @@ html:not(.ready):not(.plain) body{background:linear-gradient(#8db5f5,#cfe0fd) fi
 /* ---------- the question about analytics (js/analytics.js) ---------- */
 .analytics-banner{position:fixed;height:auto;z-index:5;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px 18px;width:max-content;max-width:calc(100vw - 24px);padding:6px 6px 6px 20px;border-radius:99px;background:#fff;color:#0a1638;font-size:16px;line-height:1.3;border:1px solid #c9dafc}
 .analytics-banner a{margin-left:6px;text-decoration:underline;text-underline-offset:3px}.analytics-banner-actions{display:flex;gap:4px}.analytics-banner button{min-width:58px;min-height:44px;padding:0 16px;border:0;border-radius:99px;background:#e3ecfe;color:inherit;font-weight:500;cursor:pointer}.analytics-banner button:hover{background:#c9dafc}
-@media(max-width:1180px){.analytics-banner{top:66px}}@media (max-width:819px),(max-aspect-ratio:1/1){.analytics-banner{padding-left:16px;font-size:16px;gap:8px 12px}.analytics-banner a{display:inline-block;margin:0}}
+@media(max-width:1180px){.analytics-banner{top:66px}}@media (max-width:819px),(max-aspect-ratio:1/1){.analytics-banner{top:auto;bottom:10px;padding:4px 4px 4px 16px;font-size:16px;line-height:1.2;gap:8px 12px}.analytics-banner a{display:inline-block;margin:0}}
 .text-page .analytics-banner{top:auto;bottom:18px}
 
 /* ---------- a recording of a live app, over the page (js/site/film.js) ---------- */
@@ -306,10 +311,10 @@ html:not(.ready):not(.plain) body{background:linear-gradient(#8db5f5,#cfe0fd) fi
 .plain .world .in{position:static;height:auto;max-width:1240px;margin:0 auto;padding-top:min(9vh,90px);padding-bottom:min(9vh,90px);display:flex;flex-wrap:wrap;align-items:center;gap:30px 6vw}
 .plain .world :is(.t,.hero,.lead,.mail,.nx){position:static;transform:none;width:auto;display:block;flex:1 1 380px;min-width:0}
 .plain .world .hero .lead{margin-top:20px}.plain .world .lead .act{justify-content:flex-start;margin-top:24px}
-.plain .t li{color:var(--ink)}.plain h1 i{transform:none}.plain .world h1{position:static;transform:none;opacity:1;animation:none;flex:1 1 100%;text-align:left;font-size:clamp(46px,9vw,128px)}
+.plain .t li{color:var(--ink)}.plain .world h1{position:static;transform:none;opacity:1;animation:none;flex:1 1 100%;text-align:left;font-size:clamp(46px,9vw,128px)}
 .plain .flat{display:block;flex:1 1 420px;min-width:0;max-width:100%;width:100%;max-height:70vh;height:auto;object-fit:cover;border-radius:14px}.plain .about .flat{max-width:360px}
 @media (min-width:820px) and (min-aspect-ratio:1001/1000){.plain .flat{width:44%;max-width:560px}}
 
 /* a browser window that may not move things about */
-@media(prefers-reduced-motion:reduce){h1 i,.on h1 i{transform:none;transition:none}.world,#stage,header{transition-duration:.01s}}
+@media(prefers-reduced-motion:reduce){.world,#stage,header{transition-duration:.01s}}
 @media print{#stage,.dots,header nav,.analytics-banner{display:none}}
