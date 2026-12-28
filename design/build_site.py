@@ -125,8 +125,8 @@ def early_pictures(key):
     # not before the first screen is really on the glass: the browser says when it has put its first picture up
     first = ("window.__first=new Promise(r=>{const h=document.documentElement,f=n=>requestAnimationFrame(()=>n?f(n-1):r()),p=()=>h.classList.contains('on')?f(2):setTimeout(p,16);"
              "setTimeout(r,2500);try{new PerformanceObserver((l,o)=>{if(l.getEntriesByName('first-contentful-paint').length){o.disconnect();p()}}).observe({type:'paint',buffered:true})}catch{p()}});")
-    return ("{" + first + "let crew;const wait=new Map,up=()=>{crew=[1,2,3].map(()=>new Worker('" + stamped(WORKER) + "'));for(const w of crew)w.onmessage=({data:d})=>{const [y,x]=wait.get(d.n);wait.delete(d.n);d.bad?x(d.bad):y(d)}};let n=0;"
-            "window.__ask=f=>new Promise((y,x)=>{crew||up();wait.set(n,[y,x]);crew[n%3].postMessage({n:n++,u:new URL(`assets/studio/baked/${f}.webp`,document.baseURI).href})});"
+    return ("{" + first + "let crew;const wait=new Map,up=()=>{crew=[1,2,3].map(()=>new Worker('" + stamped(WORKER) + "'));for(const w of crew)w.onmessage=({data:d})=>{const [y,x]=wait.get(d.n);wait.delete(d.n);d.bad?x(d.bad):y(d)}};let n=0;const s=matchMedia('(max-width:819px),(max-aspect-ratio:1/1)').matches;"
+            "window.__ask=f=>new Promise((y,x)=>{crew||up();wait.set(n,[y,x]);crew[n%3].postMessage({n:n++,s,u:new URL(`assets/studio/baked/${f}.webp`,document.baseURI).href})});"
             "window.__soon={};__first.then(()=>{for(const [u,a] of [['letters.json','fetch'],['light-day.png','image'],['light-gold.png','image']]){const l=document.createElement('link');l.rel='preload';l.as=a;l.href='assets/studio/'+u;if(a==='fetch')l.crossOrigin='';document.head.append(l)}"
             "if(!window.__bake)for(const f of " + json.dumps(files, separators=(',', ':')) + ")(__soon[f]=__ask(f)).catch(()=>{})})}")
 
@@ -315,8 +315,8 @@ def stage_page(key, head_html, project=None):
 
 def build_home():
     return stage_page('home', head(markup()['home']['title'],
-                                   'Mruthulan Senthil Nathan is a co-founder of Cue Slides and a Year 2 IT student at Singapore Polytechnic who builds full-stack products. Six projects, three hackathon awards.',
-                                   '', og_desc='Co-founder of Cue Slides. Six projects, what I built on each, and three hackathon awards.', ld=person_ld(), live='home'))
+                                   'Mruthulan Senthil Nathan is a co-founder of Cue Slides and a Year 2 IT student at Singapore Polytechnic who builds full-stack products. Six projects, three hackathon wins.',
+                                   '', og_desc='Co-founder of Cue Slides. Six projects, what I built on each, and three hackathon wins.', ld=person_ld(), live='home'))
 
 
 def build_project(p):

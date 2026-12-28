@@ -70,7 +70,7 @@ def test_the_generator_and_the_pages_list_the_same_projects():
 
 def test_the_words_are_in_the_html_without_any_script():
     home = words_of(LIVE['index.html'])
-    for words in ('Mruthulan Senthil Nathan', 'I co-founded Cue Slides', 'Co-founder, 2026 to now', 'Won Dell InnovateDash 2026',
+    for words in ('Mruthulan Senthil Nathan', 'Co-founder, Cue Slides. 3 hackathon wins.', 'Co-founder, 2026 to now', 'Won Dell InnovateDash 2026',
                   '2nd runner-up, Dell InnovateFest 2026', 'Won the Autodesk Singapore Hackathon 2026', 'being tried out by a real barbershop',
                   '44-week software internship from mid-March 2027', bs.EMAIL):
         assert words in home, words
@@ -217,3 +217,23 @@ def test_the_page_asks_no_other_company_for_anything():
         css = ' '.join(re.findall(r'<style>(.*?)</style>', m, re.S))
         assert not re.search(r'url\(["\']?(?:https?:)?//', css), name
         assert not re.search(r'<(?:script|link|img)[^>]+(?:src|href)="https?://(?!mruthulan\.com)', m), name
+
+
+def test_the_resume_in_the_3d_scene_is_the_one_the_links_open():
+    """The links, the 3D page's picture and its finished copy all have to come from the same PDF. See the README, "Résumé"."""
+    import io
+    import pytest
+    from PIL import Image, ImageChops, ImageStat
+    root = bs.ROOT if hasattr(bs, 'ROOT') else Path(__file__).resolve().parent.parent
+    pdfs = [root / 'design/resume/latest.pdf', root / 'assets/Mruthulan-Senthil-Nathan-Resume.pdf', root / 'assets/Senthil-Nathan-Mruthulan-Resume.pdf']
+    assert len({p.read_bytes() for p in pdfs}) == 1
+    small = lambda im: im.convert('L').resize((310, 438), Image.LANCZOS)
+    far = lambda a, b: ImageStat.Stat(ImageChops.difference(a, b)).rms[0]
+    page = small(Image.open(root / 'assets/studio/cv.webp'))
+    baked = [im for im in map(Image.open, (root / 'assets/studio/baked').glob('*.webp')) if im.size == (1240, 1754)]
+    assert min(far(page, small(im)) for im in baked) < 6, 'run design/bake.mjs and design/bake.py'
+    pymupdf = pytest.importorskip('pymupdf')
+    with pymupdf.open(pdfs[0]) as doc:
+        assert len(doc) == 1
+        drawn = Image.open(io.BytesIO(doc[0].get_pixmap(dpi=150).tobytes('png')))
+    assert far(page, small(drawn)) < 6, 'run design/build_resume.py'

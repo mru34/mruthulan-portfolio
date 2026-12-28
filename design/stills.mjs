@@ -4,10 +4,10 @@
 //   node design/stills.mjs      then python design/stills.py, then python design/build_site.py
 // Run it again after changing the first step of a page, its light or its camera. Needs Chrome and `python design/serve.py`.
 import puppeteer from 'puppeteer-core'; import fs from 'node:fs'; import { PAGES } from '../js/site/words.js';
-const OUT = 'tmp/stills', W = 22, H = 16; fs.mkdirSync(OUT, { recursive: true }); // how much of the world is photographed, in its own units; PX dots to one of them
+const OUT = 'tmp/stills', H = 16; fs.mkdirSync(OUT, { recursive: true }); // how much of the world is photographed, in its own units; PX dots to one of them
 const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--hide-scrollbars', '--use-angle=d3d11'] });
 const size = {}, jobs = ['home', ...Object.keys(PAGES)].flatMap((key) => [[key, 'wide', 1536, 800], [key, 'tall', 390, 760]]);
-const one = async ([key, name, width, height]) => { const p = await (await b.createBrowserContext()).newPage(), PX = key === 'home' ? 118 : name === 'wide' ? 90 : 118; await p.setViewport({ width, height }); 
+const one = async ([key, name, width, height]) => { const p = await (await b.createBrowserContext()).newPage(), W = key === 'home' && name === 'wide' ? 30 : 22, PX = key === 'home' ? (name === 'wide' ? 84 : 118) : name === 'wide' ? 90 : 118; await p.setViewport({ width, height }); 
   // js/site/app.js sets window.__d right after it has drawn the 3D for the first time, before anything has moved: that moment is the picture
   await p.evaluateOnNewDocument((W, H, PX) => { let d; Object.defineProperty(window, '__d', { get: () => d, set(v) { d = v; if (window.__pic) return; const { R, scene, cam, M, V } = d, room = scene.children.find((o) => o.renderOrder === -20), out = document.createElement('canvas'), shot = (w, h) => { out.width = w; out.height = h; out.getContext('2d').drawImage(R.domElement, 0, 0); return out.toDataURL('image/png'); };
     R.setPixelRatio(1); const s = scene.children.filter((o) => o !== room && o.visible), h = Math.round((96 * innerHeight) / innerWidth); R.setSize(96, h, false); s.forEach((o) => (o.visible = false)); R.render(scene, cam); const sky = shot(96, h); s.forEach((o) => (o.visible = true));
