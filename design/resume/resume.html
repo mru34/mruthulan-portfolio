@@ -1,77 +1,80 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Mruthulan Senthil Nathan Resume</title><meta name="author" content="Mruthulan Senthil Nathan">
+<html lang="en"><head><meta charset="utf-8"><title>Mruthulan Senthil Nathan Resume</title>
 <style>
-@font-face{font-family:"Instrument Sans";font-weight:400 600;src:url(../../assets/fonts/instrument-sans-latin.woff2) format("woff2")}
+@font-face{font-family:Main;font-weight:400;src:url(fonts/KaTeX_Main-Regular.woff2)}
+@font-face{font-family:Main;font-weight:700;src:url(fonts/KaTeX_Main-Bold.woff2)}
+@font-face{font-family:Main;font-style:italic;src:url(fonts/KaTeX_Main-Italic.woff2)}
 @page{size:A4;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:210mm;height:297mm;padding:14mm 16mm 12mm;font:400 9.6pt/1.42 "Instrument Sans",Arial,sans-serif;color:#1b2440;font-variant-ligatures:none}
-a{color:inherit;text-decoration:underline;text-decoration-color:#9fb0dc;text-underline-offset:2px}
-h1{font-size:25pt;font-weight:600;letter-spacing:-.025em;line-height:1.05;color:#0a1638}
-.who{font-size:10.6pt;margin-top:1.8mm;color:#0a1638}
-.to{margin-top:1.4mm;color:#45537f}.to a{margin-right:4.5mm}
-h2{font-size:12.5pt;font-weight:600;letter-spacing:-.01em;color:#2a52c9;margin:3.7mm 0 1.2mm;padding-top:2.3mm;border-top:.35mm solid #d5ddf3}
-.job{margin-top:2.4mm}h2+.job{margin-top:0}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:6mm}
-h3{font-size:10.6pt;font-weight:600;color:#0a1638}h3 span{font-weight:400}
-.when{white-space:nowrap;color:#45537f}
-.what{color:#45537f}
-ul{list-style:none;margin-top:.5mm}li{padding-left:4mm;text-indent:-4mm;margin-top:.45mm}
-li::before{content:"•";display:inline-block;width:4mm;text-indent:0;color:#2a52c9;font:400 9.6pt/1 Arial,sans-serif}
-dl{display:grid;grid-template-columns:27mm 1fr;row-gap:.4mm}dt{font-weight:600;color:#0a1638}
+body{width:210mm;height:297mm;padding:11.5mm 12.7mm 10mm;font:400 9.8pt/1.36 Main,"Times New Roman",serif;color:#000}
+a{color:inherit;text-decoration:none}
+header{text-align:center}
+h1{font-size:25pt;font-weight:400;font-variant:small-caps;letter-spacing:.02em;line-height:1.1;margin-bottom:.8mm}
+h2{font-size:12.4pt;font-weight:700;border-bottom:.2mm solid #000;line-height:1.25;margin:3.1mm 0 1.2mm}
+.job{margin:0 0 2mm 4mm}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:5mm}
+h3{font-size:10.8pt;font-weight:700}h3 span{font-weight:400}h3 i,.job>p{font-weight:400;font-style:italic;font-size:9.8pt}
+.when{font-size:10.2pt;white-space:nowrap}
+ul{list-style:none}li{padding-left:5.2mm;text-indent:-3.6mm;margin-top:.35mm}
+li::before{content:"•";display:inline-block;width:3.6mm;text-indent:0}
+.skills{margin-left:4mm}
 </style></head><body>
-<h1>Mruthulan Senthil Nathan</h1>
-<p class="who">IT student at Singapore Polytechnic and co-founder of Cue Slides.<br>Looking for a 44-week software internship from mid-March 2027.</p>
-<p class="to"><a href="mailto:mruthulansenthilnathan@gmail.com">mruthulansenthilnathan@gmail.com</a> <a href="https://mruthulan.com/">mruthulan.com</a> <a href="https://linkedin.com/in/mruthulan">linkedin.com/in/mruthulan</a> <a href="https://github.com/mru34">github.com/mru34</a></p>
+<header><h1>Mruthulan Senthil Nathan</h1>
+<p>Full-Stack Development | Looking for a 44-week internship from mid-March 2027</p>
+<p>Singapore | <a href="mailto:mruthulansenthilnathan@gmail.com">mruthulansenthilnathan@gmail.com</a></p>
+<p><a href="https://linkedin.com/in/mruthulan">linkedin.com/in/mruthulan</a> | <a href="https://github.com/mru34">github.com/mru34</a> | <a href="https://mruthulan.com/">mruthulan.com</a></p></header>
 
-<h2>Education</h2>
-<div class="job"><div class="top"><h3>Singapore Polytechnic, <span>Diploma in Information Technology</span></h3><p class="when">Expected May 2028</p></div>
-<p class="what">Also taking a Certificate in Entrepreneurship.</p></div>
+<h2>EDUCATION</h2>
+<div class="job"><div class="top"><h3>Singapore Polytechnic</h3><p class="when">Expected May 2028</p></div>
+<p>Diploma in Information Technology</p>
+<ul><li>Taking a Certificate in Entrepreneurship alongside the diploma.</li></ul></div>
 
-<h2>Experience</h2>
-<div class="job"><div class="top"><h3>Co-founder, <a href="https://cueslides.com/">Cue Slides</a></h3><p class="when">2026 to now</p></div>
-<p class="what">AI presentation maker, live at cueslides.com. Two founders, both coding. TypeScript, React, Cloudflare Workers.</p>
+<h2>EXPERIENCE</h2>
+<div class="job"><div class="top"><h3>Co-Founder</h3><p class="when">2026 – Present</p></div>
+<p><a href="https://cueslides.com/">Cue Slides</a>, an AI presentation maker live at cueslides.com | TypeScript, React, Cloudflare Workers</p>
 <ul>
-<li>Lead Follow my voice, which listens while you present: steps play as you talk, and “next slide” moves on.</li>
-<li>Testing a version that moves on by itself when you finish a slide. Cut its typical delay from 1.5 to 0.1 seconds, measured over 41 slide changes in test talks.</li>
-<li>Led touch editing on phones, and fixes to text contrast, keyboard use and button sizes across the app.</li>
+<li>Lead the “Follow my voice” feature, which plays each step as you talk and changes slide when you ask.</li>
+<li>Cut the median delay from 1.5 s to 0.1 s over 41 test slide changes, for a version in testing that moves on by itself.</li>
+<li>Backed the voice engine with 215 automated tests, including replays of 5 test talks.</li>
+<li>Led touch editing on phones, with a button to edit text, hold to move, and bigger handles to resize.</li>
+<li>Raised all text to at least 4.5:1 contrast in light and dark mode, so it stays readable for more people.</li>
 </ul></div>
 
-<h2>Projects</h2>
-<div class="job"><div class="top"><h3><a href="https://mruthulan.com/signalbridge.html">SignalBridge</a>, <span>Champion of 10 teams at Dell InnovateDash 2026</span></h3><p class="when">Jun 2026</p></div>
-<p class="what">After-hours chat that connects young people to youth workers. Team of 4. Next.js, FastAPI, PostgreSQL. <a href="https://github.com/mru34/signalbridge">Code</a></p>
+<h2>PROJECTS</h2>
+<div class="job"><div class="top"><h3><a href="https://mruthulan.com/signalbridge.html">SignalBridge</a> <span>|</span> <i>Next.js, FastAPI, PostgreSQL</i></h3><p class="when">Jun. 2026</p></div>
 <ul>
-<li>Built the youth chat, sign-in and dashboard, and the API routes that connect them to the team’s backend.</li>
-<li>Built the step where a young person reads the note about them and decides whether a youth worker gets it.</li>
-<li>Brought the chat to Discord, with a thread for each person and pytest tests for message routing.</li>
+<li>Won 1st place among 10 teams at Dell InnovateDash 2026, in a team of 4.</li>
+<li>Built the youth chat, sign-in and dashboard, and connected them to the team’s FastAPI backend.</li>
+<li>Gave young people the final say by building a step where they read the note before a youth worker sees it.</li>
+<li>Extended the chat to Discord, with a separate thread for each person and pytest tests for message routing.</li>
 </ul></div>
-
-<div class="job"><div class="top"><h3><a href="https://mruthulan.com/better-call-bhai.html">Better Call Bhai</a>, <span>on trial with a real barbershop</span></h3><p class="when">Apr 2026 to now</p></div>
-<p class="what">Booking site for a barber who took appointments over WhatsApp. Built alone. Node.js, Express, SQLite.</p>
+<div class="job"><div class="top"><h3><a href="https://mruthulan.com/better-call-bhai.html">Better Call Bhai</a> <span>|</span> <i>Node.js, Express, SQLite</i></h3><p class="when">Apr. 2026 – Present</p></div>
 <ul>
-<li>Built and deployed all of it: the booking pages, REST API, database and owner’s admin page.</li>
-<li>Stopped double bookings with a SQLite uniqueness constraint, even when two people book at once.</li>
+<li>Built and deployed a booking site alone for a barber who took appointments over WhatsApp, now on trial at the shop.</li>
+<li>Designed a 12-endpoint REST API and an admin login that blocks password guessing after 5 tries.</li>
+<li>Stopped double bookings with a SQLite uniqueness constraint, and covered the API with 9 automated tests.</li>
 </ul></div>
-
-<div class="job"><div class="top"><h3><a href="https://mruthulan.com/meant.html">MEANT</a>, <span>2nd runner-up at Dell InnovateFest 2026, polytechnic category</span></h3><p class="when">Aug to Sep 2026</p></div>
-<p class="what">Suggests replies for people who can’t rely on their speech. The AI runs on a Dell GB10, not online. Team project.</p>
+<div class="job"><div class="top"><h3><a href="https://mruthulan.com/meant.html">MEANT</a> <span>|</span> <i>React, TypeScript, Python</i></h3><p class="when">Aug. 2026 – Sep. 2026</p></div>
 <ul>
-<li>Built most of the interface: the colour-coded word boards, search and first-time setup.</li>
-<li>Pitched the system to judges and ran the booth demo, including for Minister for Law Edwin Tong.</li>
-<li>The team won S$3,000 and was featured in Tamil Murasu.</li>
+<li>Won 2nd Runner-Up and S$3,000 in the polytechnic category at Dell InnovateFest 2026.</li>
+<li>Built word search, setup steps and colour-coded word boards for people who can’t rely on their speech.</li>
+<li>Pitched the system to the judges and demoed it to Minister for Law Edwin Tong; featured in Tamil Murasu.</li>
 </ul></div>
+<div class="job"><div class="top"><h3><a href="https://mruthulan.com/knowcad.html">KnowCad</a> <span>|</span> <i>AI customer-service chatbot (RAG)</i></h3><p class="when">Apr. 2026</p></div>
+<ul><li>Won 1st place at the Autodesk Singapore Hackathon 2026; made and gave the team’s presentation.</li>
+<li>Tested and helped debug the chatbot before judging.</li></ul></div>
+<div class="job"><div class="top"><h3><a href="https://mruthulan.com/boss-breaker.html">Boss Breaker</a> <span>|</span> <i>JavaScript, Express, MySQL</i></h3><p class="when">Dec. 2025 – Feb. 2026</p></div>
+<ul><li>Built a wellness game alone for coursework, with 9 pages, a REST API and 9 database tables.</li></ul></div>
 
-<div class="job"><div class="top"><h3><a href="https://mruthulan.com/knowcad.html">KnowCad</a>, <span>Champion at Autodesk Singapore Hackathon 2026</span></h3><p class="when">Apr 2026</p></div>
-<p class="what">AI customer-service assistant. Made and gave the winning presentation, and helped test and debug the chatbot.</p></div>
+<h2>LEADERSHIP</h2>
+<div class="job"><div class="top"><h3>Secretary <span>|</span> <i>Youth Harmony Chapter subcommittee</i></h3><p class="when">Jun. 2026 – Present</p></div>
+<ul><li>Handle event forms, supplies and expense claims for the chapter’s events.</li></ul></div>
+<div class="job"><div class="top"><h3>Student Ambassador <span>|</span> <i>SP ACER</i></h3><p class="when">May 2025 – Present</p></div>
+<ul><li>Guide visitors at SP Open House and answer questions about the school and its courses.</li></ul></div>
 
-<div class="job"><div class="top"><h3><a href="https://mruthulan.com/boss-breaker.html">Boss Breaker</a>, <span>solo coursework</span></h3><p class="when">Dec 2025 to Feb 2026</p></div>
-<p class="what">Wellness game with a shared boss fight. Built the frontend, REST API and database. JavaScript, Express, MySQL.</p></div>
-
-<h2>Skills</h2>
-<dl><dt>Languages</dt><dd>TypeScript, JavaScript, Python, SQL, HTML, CSS</dd>
-<dt>Building with</dt><dd>React, Next.js, Node.js, Express, FastAPI, PostgreSQL, MySQL, SQLite</dd>
-<dt>Tools</dt><dd>Git, GitHub, Cloudflare, Vercel, Render, pytest, Claude Code, Codex</dd></dl>
-
-<h2>Activities</h2>
-<ul><li>Secretary, Youth Harmony Chapter subcommittee, since June 2026: event forms, supplies and expense claims.</li>
-<li>Student Ambassador, SP ACER, since May 2025: guide Open House visitors and answer questions about courses.</li></ul>
+<h2>TECHNICAL SKILLS</h2>
+<div class="skills"><p><b>Languages:</b> TypeScript, JavaScript, Python, SQL, HTML, CSS</p>
+<p><b>Frontend:</b> React, Next.js</p>
+<p><b>Backend &amp; Databases:</b> Node.js, Express, FastAPI, PostgreSQL, MySQL, SQLite</p>
+<p><b>Tools &amp; Platforms:</b> Git, GitHub, Cloudflare, Vercel, Render, pytest, Claude Code, Codex</p></div>
 </body></html>
