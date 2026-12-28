@@ -1,6 +1,6 @@
 """Publish the approved resume without regenerating its content or design.
 
-Edit design/resume/latest.docx and export an approved latest.pdf first.
+Edit design/resume/resume.html and run `node design/resume/make.mjs`, which writes latest.pdf, first.
 Run this script, then build_site.py to update all versioned resume links.
 --private copies the approved PDF to the ignored private/ directory instead.
 """
