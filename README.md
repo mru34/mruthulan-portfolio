@@ -45,16 +45,20 @@ npm run vendor:three                 # three.js, only the parts the site uses, i
 node design/bake.mjs <folder>        # the pictures on the 3D objects, drawn once: after changing one in js/site/
 python design/bake.py <folder>       #   ...and packed into assets/studio/baked/ and js/site/baked.js
 node design/bake_letters.mjs         # the 3D letters of the page names: after changing a name
+node design/stills.mjs               # the picture each page opens with, until its 3D is there: after changing
+                                     #   what a page opens with, its light or its camera
+python design/stills.py              #   ...and packed into assets/studio/still/ and design/stills.json
 npm run og                           # the link-preview pictures
 ```
 
-The last four need Chrome and `python design/serve.py` running.
+All but the first two need Chrome and `python design/serve.py` running.
 
 Tests: `npm install` and `python -m pip install -r design/requirements-dev.txt` once, then `npm test` (words and three.js), `python -m pytest tests -q` (what the generator writes) and `npm run smoke` (the whole site in a browser, about a minute; with `python design/serve.py` running). In `tests/browser` there are also:
 
 - `hits.mjs <page> [390 844]`: no two objects ever pass through each other, at any point of the scroll.
 - `frames.mjs <width> <height> <page...>`: nothing is cut off by the edge while you read, and nothing lies over words that are up.
 - `trips.mjs <mouse|phone|calm>`: going back and forth between pages impatiently. `phone.mjs`: a phone whose address bar slides away.
+- `first.mjs <page, or home>`: the picture a page opens with is exactly where the 3D then appears, on seven screens.
 - `settle.mjs`, `zero.mjs`: moving the mouse while it loads, and a window that is hidden or has no size, never leave a black screen.
 - `fresh.mjs`: how long a first visit takes, also on a slow connection. `perf.mjs`: every frame, timed; run it with nothing else going on. A browser that has just started also prepares its own window the first time an address changes, which shows up as one or two slow frames.
 
