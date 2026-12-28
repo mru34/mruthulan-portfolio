@@ -1,6 +1,6 @@
 // One project page (or About) as a set in the studio: the project's own objects on the floor, acting out its story as you scroll.
 import { THREE, clamp, mix, smooth, soft, still } from './core.js';
-import { mover, view, blend, VIA } from './world.js';
+import { mover, view, blend, VIA, calm } from './world.js';
 import * as T from './props.js';
 import * as B from './bits.js';
 import { BUILD } from './sets.js';
@@ -40,7 +40,7 @@ const spell = (p) => { const n = L.all.length, go = LEAVE[D.title.leave]; L.g.vi
 const TV = Math.tan((S.cam.fov * PI) / 360), fit = D.stops.map(() => ({})), KEYS = ['x', 'y', 'z', 'd', 'el', 'yaw', 'sx', 'sy']; let vw = S.vw, vh = S.vh;
 const frames = () => {
   D.stops.forEach((s, k) => { const c = { ...s.cam, ...(st.tall ? s.tall : 0) }, b = boxes[k], bt = b.offsetTop - (b.offsetTop && getComputedStyle(b).transform !== 'none' ? b.offsetHeight / 2 : 0); let x0 = 0.035, x1 = 0.945, y0 = 0.1, y1 = 0.95; if (!k) { x1 = 0.965; if (st.tall && !c.at0) c.at = [0, (room4.height + (c.top || 0)) / 2, 0]; if (st.tall) { c.w = room4.width * 1.08; c.h = (room4.height + (c.top || 0)) * 1.04; } y1 = (bt - 24) / vh; } else if (st.tall) y1 = (bt - 12) / vh; else if (s.t === 'r') x1 = b.offsetLeft / vw - 0.03; else x0 = (s.next ? 0.52 : (b.offsetLeft + b.offsetWidth) / vw + 0.02); if (st.tall) { x0 = 0.02; x1 = 0.98; y0 = 0.085; }
-    const fw = Math.max(0.2, x1 - x0), fh = Math.max(0.18, y1 - y0); Object.assign(fit[k], { x: c.at[0], y: c.at[1], z: c.at[2], el: ((c.el ?? 8) * PI) / 180, yaw: c.yaw || 0, d: Math.max(c.w / (2 * TV * (vw / vh) * fw), c.h / (2 * TV * fh)), sx: x0 + x1 - 1, sy: 1 - y0 - y1 }); }); };
+    const fw = Math.max(0.2, x1 - x0), fh = Math.max(0.18, y1 - y0); Object.assign(fit[k], { x: c.at[0], y: c.at[1], z: c.at[2], el: ((c.el ?? 8) * PI) / 180, yaw: c.yaw || 0, d: Math.max(c.w / (2 * TV * (vw / vh) * fw), c.h / (2 * TV * fh)), sx: x0 + x1 - 1, sy: 1 - y0 - y1, w: c.w, h: c.h }); }); };
 const SKY = { sky: ['#7fabf2', '#d4e4fe'], pale: ['#8fb6f5', '#e2edff'], violet: ['#8f9ff2', '#dfe2ff'], deep: ['#1b3da6', '#3f6ce4'] }, ROOM = D.stops.map((s) => SKY[s.room].map((c) => new THREE.Color(c))), C = {}, dim = D.stops.map((s) => (s.room === 'deep' ? 0.42 : 0));
 const aim = () => { const i = Math.min(N - 2, Math.floor(st.p + 1e-4)), f = clamp(st.p - i), e = mix(smooth(f), soft(f), 0.4), a = fit[i], b = fit[i + 1], hop = Math.sin(f * PI); for (const k of KEYS) C[k] = k === 'd' ? Math.exp(mix(Math.log(a.d), Math.log(b.d), e)) : mix(a[k], b[k], e); C.d *= 1 + hop * 0.14; const el = clamp(C.el - st.my * 0.045 + st.q * 0.05, 0.05, H - 0.001), yaw = C.yaw + st.mx * (i || f ? 0.1 : 0.13) + (i || f ? st.q * 0.2 : 0);
   Object.assign(v, { x: C.x + g.position.x, y: C.y, z: C.z + g.position.z, d: C.d, el, yaw, sx: C.sx, sy: C.sy }); const c0 = ROOM[i], c1 = ROOM[i + 1], turn = (dim[i] > 0) !== (dim[i + 1] > 0), dk = mix(dim[i], dim[i + 1], e), sl = smooth((C.el - 0.45) / 0.5);
@@ -52,7 +52,7 @@ const DO = {}, TAP = [], named = {}, lists = D.stops.map((s, k) => (s.list ? { k
 const next = D.stops.find((s) => s.next)?.next; W.next = next; W.wants = () => (st.p > N - 3.5 && next ? [next, 'home'] : ['home', next].filter(Boolean)); const stepY = (k) => (k > 0 ? mv.stops[k][0] + Math.min(vh * 0.2, (mv.stops[k][1] - mv.stops[k][0]) / 2) : 0); W.top = (sec) => (sec ? stepY(secs.findIndex((s) => s.id === sec || s.querySelector(`[id="${CSS.escape(sec)}"]`))) : 0);
 W.measure = (w, h, tall) => { vw = w; vh = h; const was = st.tall; mv.measure(vh, tall); room4 = B.size(...big(tall)); if (L && was !== tall) title(tall).then((l) => { if (st.tall !== tall) return; if (!l.g.parent) g.add(l.g); L.g.visible = false; L = l; wake(); }); frames(); };
 W.place = (y) => { mv.jump(y); aim(); };
-W.step = (dt, y, mx, my) => { let live = mv.step(dt, y, mx, my); aim(); if (set) { spell(st.p); if (place(st.p)) live = true; pointed(st.p); if (set.tick(st.dt, st.p)) live = true; B.shades(things); } return live; };
+W.step = (dt, y, mx, my) => { const c = calm(st); let live = mv.step(dt, y, mx * c, my * c); aim(); if (set) { spell(st.p); if (place(st.p)) live = true; pointed(st.p); if (set.tick(st.dt, st.p)) live = true; B.shades(things); } return live; };
 
 /* ---------- build this page's set ---------- */
 W.build = async () => { things = B.into(g); const l = await title(st.tall); g.add(l.g); L = l;

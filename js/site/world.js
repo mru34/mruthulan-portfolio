@@ -8,6 +8,9 @@ export const blend = (out, a, b, m, e, d) => { out.copy(a).lerp(b, e); if (d) ou
 export const between = (o, a, b, e, hop = 0) => { for (const k of NUM) o[k] = mix(a[k], b[k], e); o.d = Math.exp(mix(Math.log(a.d), Math.log(b.d), e)) * (1 + Math.sin(clamp(e) * Math.PI) * hop); o.dark = (e < 0.5 ? a : b).dark; const d = a.dark !== b.dark; blend(o.edge, a.edge, b.edge, VIA[0], e, d); blend(o.lit, a.lit, b.lit, VIA[1], e, d); return o; };
 export { VIA };
 
+// the 3D takes over from a finished picture of itself (design/stills.mjs), so it starts exactly as in that picture and only then begins to move
+export const calm = (st) => smooth((st.open - 0.35) / 1.2);
+
 // the scroll, followed like a weight on a spring: it eases in as well as out
 export function mover(el, tall) {
   const secs = [...el.querySelectorAll('main > section')], ins = secs.map((s) => s.querySelector('.in')), dots = [...el.querySelectorAll('.dots a')], n = secs.length;

@@ -137,6 +137,8 @@ def test_mulberry_symbols_are_credited_where_they_appear():
 
 def test_every_picture_says_what_it_is():
     for name, m in LIVE.items():
+        # the picture a page opens with only stands in for the 3D, which is hidden from screen readers too
+        m = re.sub(r'<div class="still[^"]*" aria-hidden="true".*?</div>', '', m)
         for img in re.findall(r'<img [^>]*>', m):
             assert re.search(r'alt="[^"]{8,}"', img), (name, img)
 
@@ -189,6 +191,18 @@ def test_every_finished_picture_is_there_and_none_is_left_over():
         asked = json.loads(re.search(r'for\(const f of (\[.*?\])\)', m).group(1))
         assert asked and set(asked) == {v[0] for k, v in baked.items() if k.startswith(f'{key}/')}, name
         assert sum((ROOT / f'assets/studio/baked/{f}.webp').stat().st_size for f in asked) < 2_200_000, name
+
+
+def test_every_page_opens_with_its_own_finished_picture():
+    """design/stills.mjs and design/stills.py make them. Whether they still match the 3D: `node tests/browser/first.mjs <page>`."""
+    made = json.loads((ROOT / 'design/stills.json').read_text(encoding='utf-8'))
+    assert {f'{k}-{n}' for k in made for n in made[k]} == {f.stem for f in (ROOT / 'assets/studio/still').glob('*.webp')}
+    for name, m in LIVE.items():
+        key = 'home' if name == 'index.html' else name.removesuffix('.html')
+        still = re.search(r'<div class="still.*?</div>', m).group(0)
+        assert re.findall(r'assets/studio/still/([\w-]+)\.webp', still) == [f'{key}-tall', f'{key}-wide'], name
+        assert m.index('class="still') < m.index('<canvas id="stage"'), name
+        assert all((ROOT / f'assets/studio/still/{key}-{n}.webp').stat().st_size < 160_000 for n in ('wide', 'tall')), name
 
 
 def test_the_letters_of_every_name_are_traced():

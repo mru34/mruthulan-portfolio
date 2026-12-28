@@ -122,10 +122,13 @@ def early_pictures(key):
     fetch and unpack them (js/pics.js), and js/site/props.js picks up the answers: __ask asks for one, __soon has what was asked."""
     baked = json.loads(re.search(r'BAKED = (\{.*\});', (ROOT / 'js/site/baked.js').read_text(encoding='utf-8')).group(1))
     files = list(dict.fromkeys(v[0] for k, v in baked.items() if k.startswith(f'{key}/')))
-    return ("{const crew=[1,2,3].map(()=>new Worker('" + stamped(WORKER) + "')),wait=new Map;let n=0;for(const w of crew)w.onmessage=({data:d})=>{const [y,x]=wait.get(d.n);wait.delete(d.n);d.bad?x(d.bad):y(d)};"
-            "window.__ask=f=>new Promise((y,x)=>{wait.set(n,[y,x]);crew[n%3].postMessage({n:n++,u:new URL(`assets/studio/baked/${f}.webp`,document.baseURI).href})});"
-            "for(const [u,a] of [['letters.json','fetch'],['light-day.png','image'],['light-gold.png','image']]){const l=document.createElement('link');l.rel='preload';l.as=a;l.href='assets/studio/'+u;if(a==='fetch')l.crossOrigin='';document.head.append(l)}"
-            "window.__soon={};if(!window.__bake)for(const f of " + json.dumps(files, separators=(',', ':')) + ")(__soon[f]=__ask(f)).catch(()=>{})}")
+    # not before the first screen is really on the glass: the browser says when it has put its first picture up
+    first = ("window.__first=new Promise(r=>{const h=document.documentElement,f=n=>requestAnimationFrame(()=>n?f(n-1):r()),p=()=>h.classList.contains('on')?f(2):setTimeout(p,16);"
+             "setTimeout(r,2500);try{new PerformanceObserver((l,o)=>{if(l.getEntriesByName('first-contentful-paint').length){o.disconnect();p()}}).observe({type:'paint',buffered:true})}catch{p()}});")
+    return ("{" + first + "let crew;const wait=new Map,up=()=>{crew=[1,2,3].map(()=>new Worker('" + stamped(WORKER) + "'));for(const w of crew)w.onmessage=({data:d})=>{const [y,x]=wait.get(d.n);wait.delete(d.n);d.bad?x(d.bad):y(d)}};let n=0;"
+            "window.__ask=f=>new Promise((y,x)=>{crew||up();wait.set(n,[y,x]);crew[n%3].postMessage({n:n++,u:new URL(`assets/studio/baked/${f}.webp`,document.baseURI).href})});"
+            "window.__soon={};__first.then(()=>{for(const [u,a] of [['letters.json','fetch'],['light-day.png','image'],['light-gold.png','image']]){const l=document.createElement('link');l.rel='preload';l.as=a;l.href='assets/studio/'+u;if(a==='fetch')l.crossOrigin='';document.head.append(l)}"
+            "if(!window.__bake)for(const f of " + json.dumps(files, separators=(',', ':')) + ")(__soon[f]=__ask(f)).catch(()=>{})})}")
 
 
 def startup_modules(imap):
@@ -154,8 +157,21 @@ CAN_3D = ("(()=>{const c=navigator.connection,d=navigator.deviceMemory;if('WebGL
 FONTS = ('instrument-sans-latin',)
 # The words show as soon as their font is there (or after 0.9 s without it), before any script file has arrived. A page that is
 # come back to is put where it was left.
-SHOW = ("<script>{const h=document.documentElement;if(!h.classList.contains('plain')){try{history.scrollRestoration='manual';const y=history.state&&(JSON.parse(sessionStorage.getItem('ys'))||{})[history.state.id];if(y)scrollTo(0,y)}catch{}"
-        "Promise.race([Promise.all([400,500,600].map(w=>document.fonts.load(w+' 20px \"Instrument Sans\"'))),new Promise(r=>setTimeout(r,900))]).catch(()=>{}).then(()=>h.classList.add('on'))}}</script>")
+SHOW = ("<script>{const h=document.documentElement,still=document.querySelector('.still'),words=document.querySelector('.hero,section .box'),at=()=>still?.style.setProperty('--ht',words.offsetTop+'px');"
+        "if(!h.classList.contains('plain')){try{history.scrollRestoration='manual';const y=history.state&&(JSON.parse(sessionStorage.getItem('ys'))||{})[history.state.id];if(y)scrollTo(0,y);if(y||location.hash)still?.remove()}catch{}"
+        "Promise.race([Promise.all([400,500,600].map(w=>document.fonts.load(w+' 20px \"Instrument Sans\"'))),new Promise(r=>setTimeout(r,900))]).catch(()=>{}).then(()=>{at();addEventListener('resize',at);h.classList.add('on')})}}</script>")
+
+
+def still(key):
+    """The finished picture of what the page opens with. It is there with the first words, until the 3D takes over in the same
+    place (design/stills.mjs makes it; css/site.css .still works out where the 3D's camera would put it)."""
+    s = json.loads((ROOT / 'design/stills.json').read_text(encoding='utf-8'))[key]
+    at = ';'.join(f'--{k}{n[0]}:{v}' for n in ('wide', 'tall') for k, v in [*((k, s[n][k]) for k in 'xyw'), *zip(('rw', 'rh'), s[n].get('room', ()))])
+    w, h = s['wide']['size']
+    pic = {n: stamped(f'assets/studio/still/{key}-{n}.webp') for n in ('wide', 'tall')}
+    return (f'<div class="still{"" if key == "home" else " titled"}" aria-hidden="true" style="{at};--skyw:url({s["wide"]["sky"]});--skyt:url({s["tall"]["sky"]})"><picture>'
+            f'<source media="(max-width:819px),(max-aspect-ratio:1/1)" srcset="{pic["tall"]}">'
+            f'<img src="{pic["wide"]}" width="{w}" height="{h}" alt="" fetchpriority="high"></picture></div>\n')
 
 
 def css():
@@ -177,7 +193,7 @@ def head(title, desc, path, og_title=None, og_desc=None, ld=None, noindex=False,
     mods = ''
     if live:
         imap = module_map()
-        preload = ''.join(f'\n  <link rel="modulepreload" href="{u}">' for u in startup_modules(imap))
+        preload = ''.join(f'\n  <link rel="modulepreload" href="{u}" fetchpriority="low">' for u in startup_modules(imap))
         mods = (f'\n  <script>{CAN_3D};if(!document.documentElement.classList.contains("plain")){early_pictures(live)}</script>'
                 f'\n  <script type="importmap">{json.dumps({"imports": imap}, separators=(",", ":"))}</script>{preload}'
                 f'\n  <script type="module" src="{imap["./js/site/start.js"]}"></script>')
@@ -288,7 +304,7 @@ def stage_page(key, head_html, project=None):
     """A page with a stage. The canvas stays empty until js/site/app.js draws on it; the words are here already."""
     return f"""{head_html}
 <body>
-<canvas id="stage" aria-hidden="true"></canvas>
+{still(key)}<canvas id="stage" aria-hidden="true"></canvas>
 {header(project=project)}
 <div class="world {'home' if key == 'home' else 'page'}{' about' if key == 'about' else ''}" data-key="{key}">{markup()[key]['html']}</div>
 {SHOW}
