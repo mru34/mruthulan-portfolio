@@ -72,7 +72,7 @@ def test_the_words_are_in_the_html_without_any_script():
     home = words_of(LIVE['index.html'])
     for words in ('Mruthulan Senthil Nathan', 'I co-founded Cue Slides', 'Co-founder, 2026 to now', 'Won Dell InnovateDash 2026',
                   '2nd runner-up, Dell InnovateFest 2026', 'Won the Autodesk Singapore Hackathon 2026', 'being tried out by a real barbershop',
-                  'year-long software internship in 2027/28', bs.EMAIL):
+                  '44-week software internship from mid-March 2027', bs.EMAIL):
         assert words in home, words
     for p in bs.PROJECTS:
         assert f'href="{p["slug"]}.html"' in LIVE['index.html'], p['slug']

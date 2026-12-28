@@ -275,7 +275,7 @@ def build_llms():
     work = '\n'.join(f"- [{p['name']}]({SITE}/{p['slug']}.html): {p['line']} {p['result']}." for p in PROJECTS if p['id'] != 'cue')
     return f"""# Mruthulan Senthil Nathan
 
-> Mruthulan Senthil Nathan is a co-founder of Cue Slides, an AI presentation maker, and a Year 2 IT student at Singapore Polytechnic who builds full-stack products. Based in Singapore. Open to a year-long software engineering internship in 2027/28.
+> Mruthulan Senthil Nathan is a co-founder of Cue Slides, an AI presentation maker, and a Year 2 IT student at Singapore Polytechnic who builds full-stack products. Based in Singapore. Open to a 44-week software engineering internship from mid-March 2027.
 
 ## Cue Slides
 
@@ -332,7 +332,7 @@ def build_project(p):
 
 def build_about():
     return stage_page('about', head(markup()['about']['title'],
-                                    'Mruthulan Senthil Nathan: co-founder of Cue Slides and IT student at Singapore Polytechnic, looking for a year-long software engineering internship in 2027/28.',
+                                    'Mruthulan Senthil Nathan: co-founder of Cue Slides and IT student at Singapore Polytechnic, looking for a 44-week software engineering internship from mid-March 2027.',
                                     'about.html', ld=person_ld('about.html'), live='about'))
 
 
