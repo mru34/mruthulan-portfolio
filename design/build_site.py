@@ -153,7 +153,11 @@ def startup_modules(imap):
 # class off before anything is drawn when the browser can do the 3D one, and leaves it for data saver or an old phone.
 CAN_3D = ("(()=>{const c=navigator.connection,d=navigator.deviceMemory;if('WebGL2RenderingContext' in window&&!(c&&c.saveData)"
           "&&!(typeof d==='number'&&d<2)&&window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')"
-          "&&!/[?&]plain\\b/.test(location.search))document.documentElement.classList.remove('plain')})()")
+          "&&!/[?&]plain\\b/.test(location.search))document.documentElement.classList.remove('plain')})();"
+          # --sv is a hundredth of the screen's height with the browser's bars showing. On a phone it is measured here and held: some
+          # browsers change 100svh itself while their bars slide, and the page would jump with every swipe. Only a new width (turned) starts again
+          "if(matchMedia('(pointer:coarse)').matches){const h=document.documentElement,i=document.createElement('i');i.style.cssText='position:fixed;top:0;width:1px;height:100svh;visibility:hidden;pointer-events:none';h.append(i);"
+          "let w=0,s=0;const at=()=>{const x=h.clientWidth,y=i.offsetHeight;if(!y)return;if(x!==w||y<s){w=x;s=y;h.style.setProperty('--sv',y/100+'px')}};at();addEventListener('resize',at)}")
 FONTS = ('instrument-sans-latin',)
 # The words show as soon as their font is there (or after 0.9 s without it), before any script file has arrived. A page that is
 # come back to is put where it was left.
