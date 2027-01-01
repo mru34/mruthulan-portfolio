@@ -1,0 +1,16 @@
+// A browser whose whole page gets taller and shorter as its bars slide (Chrome on an iPhone, and the browsers inside other apps). There 100svh and
+// 100lvh are simply the height of the moment. Nothing may move, and the 3D may not change size: on an iPhone it goes blank if it does.
+//   node tests/browser/webview.mjs           PAGE=meant.html node tests/browser/webview.mjs
+import puppeteer from 'puppeteer-core';
+const BASE = process.env.BASE || 'http://127.0.0.1:8000', PAGES = (process.env.PAGE || 'index.html,meant.html,about.html').split(','), wait = (ms) => new Promise((r) => setTimeout(r, ms)); let failed = 0;
+const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--hide-scrollbars'], defaultViewport: null });
+for (const page of PAGES) { const p = await b.newPage(), cdp = await p.createCDPSession(), told = new Set(), ok = (v, t) => { if (!v) { failed++; told.add(t); } }; p.on('pageerror', (e) => ok(false, e.message));
+  const size = (h) => cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: h, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844 }); await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await size(664);
+  await p.goto(`${BASE}/${page}`); await p.waitForFunction(() => document.documentElement.classList.contains('ready'), { timeout: 30000 }); await wait(700);
+  const state = () => p.evaluate(() => { const c = document.querySelector('#stage'), r = c.getBoundingClientRect(); return { px: `${c.width}x${c.height}`, at: [...document.querySelectorAll('.world:not(.aside) main>section')].map((s) => s.offsetTop).join(), gap: Math.round(innerHeight - r.bottom), shape: +((c.width / c.height) / (r.width / r.height)).toFixed(3), y: Math.round(scrollY), tops: [...document.querySelectorAll('.world:not(.aside) main>section')].map((s) => s.offsetTop) }; });
+  const first = await state(); for (const [k, h] of [[1, 748], [2, 748], [1, 664], [3, 748], [2, 664]]) { await p.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), first.tops[k]); await size(h); await wait(450); const s = await state();
+    ok(s.px === first.px, `the 3D changed size, ${first.px} to ${s.px}`); ok(s.at === first.at, 'the page was laid out again'); ok(s.gap <= 0, `a ${s.gap}px strip below the 3D`); ok(Math.abs(s.shape - 1) < 0.01, `the 3D is stretched, ${s.shape}`); ok(Math.abs(s.y - first.tops[k]) < 3, `step ${k} moved by ${s.y - first.tops[k]}px`); }
+  // turned on its side and back: the 3D has to fit again
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 750, height: 342, deviceScaleFactor: 2, mobile: true, screenWidth: 844, screenHeight: 390 }); await wait(700); let s = await state(); ok(s.gap <= 0 && Math.abs(s.shape - 1) < 0.01, `on its side: gap ${s.gap}, shape ${s.shape}`); await size(664); await wait(700); s = await state(); ok(s.gap <= 0 && Math.abs(s.shape - 1) < 0.01 && s.at === first.at, `upright again: gap ${s.gap}, shape ${s.shape}`);
+  console.log(`${told.size ? '✗' : '✓'} ${page}`); for (const t of told) console.log(`    ${t}`); await p.close(); }
+await b.close(); process.exit(failed ? 1 : 0);

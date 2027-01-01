@@ -10,9 +10,9 @@ header{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;justify-conten
 header nav{display:flex;gap:30px}
 header a:hover{color:var(--hot)}
 main{position:relative;z-index:1}
-section{height:150svh}
-section.end{height:112svh}
-.in{position:sticky;top:0;height:100svh;padding:0 var(--x)}
+section{height:calc(150*var(--sv,1svh))}
+section.end{height:calc(112*var(--sv,1svh))}
+.in{position:sticky;top:0;height:calc(100*var(--sv,1svh));padding:0 var(--x)}
 .act{display:flex;gap:10px;margin-top:30px;font-size:17px;font-weight:500}
 .act a{color:var(--bg)}
 .act a,.act button{padding:12px 20px;border-radius:var(--r,8px);border:0;cursor:pointer;background:var(--ink);color:var(--bg);transition:background .2s, color .2s;white-space:nowrap}
@@ -23,13 +23,13 @@ section.end{height:112svh}
 .t{position:absolute;width:min(32vw, 470px)}
 .t p{font-size:clamp(19px, 1.46vw, 28px);line-height:1.42;margin-top:22px;max-width:31ch}
 .t .f{color:var(--soft);font-size:clamp(17px, 1.25vw, 23px);margin-top:10px}
-.lb{left:var(--x);bottom:12svh}
+.lb{left:var(--x);bottom:calc(12*var(--sv,1svh))}
 .lm{left:var(--x);top:50%;transform:translateY(-50%)}
-.lt{left:var(--x);top:20svh}
-.rb{left:62vw;bottom:12svh}
+.lt{left:var(--x);top:calc(20*var(--sv,1svh))}
+.rb{left:62vw;bottom:calc(12*var(--sv,1svh))}
 .rm{left:62vw;top:50%;transform:translateY(-50%)}
-.rt{left:62vw;top:20svh}
-.wide{left:var(--x);right:calc(var(--x) + 30px);width:auto;bottom:8svh;display:grid;grid-template-columns:1fr 1.05fr auto;align-items:end;gap:40px}
+.rt{left:62vw;top:calc(20*var(--sv,1svh))}
+.wide{left:var(--x);right:calc(var(--x) + 30px);width:auto;bottom:calc(8*var(--sv,1svh));display:grid;grid-template-columns:1fr 1.05fr auto;align-items:end;gap:40px}
 .wide p{margin:0}
 .wide .act{margin:0}
 .aw ul{list-style:none;padding:0;margin-top:30px}
@@ -38,9 +38,9 @@ section.end{height:112svh}
 .aw b{font-weight:600;font-size:25px;letter-spacing:-.02em}
 .aw li a:hover b{color:var(--hot)}
 .aw span{color:var(--soft);font-size:17px}
-.mail{position:absolute;left:var(--x);right:var(--x);top:19svh}
+.mail{position:absolute;left:var(--x);right:var(--x);top:calc(19*var(--sv,1svh))}
 .mail p{font-size:22px}
-.mail a.m{display:block;line-height:1.12;font-size:min(5.5vw, 12svh);margin-top:12px;white-space:nowrap}
+.mail a.m{display:block;line-height:1.12;font-size:min(5.5vw, calc(12*var(--sv,1svh)));margin-top:12px;white-space:nowrap}
 .mail a.m:hover{color:var(--hot)}
 .dots{position:fixed;z-index:3;right:calc(var(--x) - 22px);top:50%;transform:translateY(-50%);display:grid;transition:opacity .25s}
 [data-at="0"] .dots:not(:focus-within){opacity:0;pointer-events:none}
@@ -63,7 +63,7 @@ section.end{height:112svh}
   .aw b{font-size:19px}
   .aw span{font-size:16px}
   .dots{display:none}
-  .mail{top:15svh}
+  .mail{top:calc(15*var(--sv,1svh))}
   .mail p{font-size:18px}
   .mail a.m{white-space:normal;overflow-wrap:anywhere;font-size:9vw}}
 @font-face{font-family:"Instrument Sans";font-weight:400 600;font-display:swap;src:url(../assets/fonts/instrument-sans-latin.woff2) format("woff2")}
@@ -71,6 +71,8 @@ section.end{height:112svh}
 @font-face{font-family:"Space Grotesk";font-weight:400;font-display:swap;src:url(../assets/fonts/space-grotesk-latin.woff2) format("woff2")}
 :root{--font:"Instrument Sans",Arial,sans-serif;--ink:#0a1638;--soft:#33477c;--bg:#a9c6f7;--hot:#ff4d2e;--dim:#5a70a6;--quiet:rgba(255,255,255,.72);--quiet2:#fff;--line:rgba(10,22,56,.18);--dot:rgba(10,22,56,.28);--r:99px}
 html{background:#a9c6f7}
+/* white words keep a dark ground under them even if the 3D is not there for a moment */
+html.dark{background:#1b3da6}
 body{background:none}
 main:focus{outline:none}
 .dark header,.dark .dots{--ink:#f4f7ff;--soft:#d3ddfb;--dot:rgba(255,255,255,.34)}
@@ -80,9 +82,9 @@ header{color:var(--ink);transition:color .3s}
    page with its name standing in the room (.titled), js/site/project.js (frames). x, y and w say where the picture goes, in those
    units, from the point the camera looks at (--cx, --cy); --ht is where the words begin.
    It is as tall as the page's first step, and stays on the screen as long as the words of that step do. */
-.still{position:absolute;top:0;left:0;right:0;height:220svh;opacity:0;transition:opacity .3s}
-.titled.still{height:125svh}
-.still picture{display:block;position:sticky;top:0;height:100svh;container-type:size;overflow-x:clip}
+.still{position:absolute;top:0;left:0;right:0;height:calc(220*var(--sv,1svh));opacity:0;transition:opacity .3s}
+.titled.still{height:calc(125*var(--sv,1svh))}
+.still picture{display:block;position:sticky;top:0;height:calc(100*var(--sv,1svh));container-type:size;overflow-x:clip}
 .still picture::before{content:"";position:absolute;inset:0;background:var(--skyw) 0 0/100% 100% no-repeat}
 .still img{--u:min(calc(100cqw/28.4),calc((var(--ht,78cqh) - 92px)/9.9));--cx:50cqw;--cy:calc((var(--ht,78cqh) + 76px)/2);position:absolute;display:block;height:auto;max-width:none;width:calc(var(--u)*var(--ww));left:calc(var(--cx) + var(--u)*var(--xw));top:calc(var(--cy) + var(--u)*var(--yw))}
 .titled.still img{--u:min(calc(93cqw/var(--rww)),calc((var(--ht,75cqh) - 24px - 10cqh)/var(--rhw)));--cx:50cqw;--cy:calc((var(--ht,75cqh) - 24px + 10cqh)/2)}
@@ -109,11 +111,11 @@ header{color:var(--ink);transition:color .3s}
 :where(.home) #signalbridge,:where(.home) #awards{--ink:#f4f7ff;--soft:#aebde8;--onhot:#0a1638;--quiet:rgba(255,255,255,.15);--quiet2:rgba(255,255,255,.26);--line:rgba(255,255,255,.2);--dot:rgba(255,255,255,.34)}
 :where(.home) #signalbridge,:where(.home) #awards{color:var(--ink)}
 :where(.home) h2,:where(.home) .mail a.m{font-weight:500;letter-spacing:-.05em;line-height:.98}
-:where(.home) #top{height:220svh}
+:where(.home) #top{height:calc(220*var(--sv,1svh))}
 :where(.home) h1{font-weight:600;font-size:clamp(21px, 1.75vw, 32px);letter-spacing:-.03em;line-height:1.2}
 @media (min-width:820px) and (min-aspect-ratio:1001/1000){
   :where(.home) .t:not(.aw){width:min(33vw, 640px)}}
-:where(.home) .hero{position:absolute;left:var(--x);right:var(--x);bottom:6.5svh}
+:where(.home) .hero{position:absolute;left:var(--x);right:var(--x);bottom:calc(6.5*var(--sv,1svh))}
 :where(.home) .lead{display:grid;grid-template-columns:1fr auto;column-gap:5vw;font-size:clamp(17px, 1.3vw, 24px);line-height:1.42;margin-top:6px}
 :where(.home) .lead p{grid-column:1;max-width:none}
 :where(.home) .lead p + p{color:var(--soft);margin-top:4px}
@@ -129,9 +131,9 @@ header{color:var(--ink);transition:color .3s}
 :where(.home) .t p.hint.used{opacity:0}
 :where(.home) .aw li b{transition:opacity .3s}
 :where(.home) .aw li:not(.on) b{opacity:.6}
-:where(.home) .mail{top:auto;bottom:11svh;right:auto}
+:where(.home) .mail{top:auto;bottom:calc(11*var(--sv,1svh));right:auto}
 :where(.home) .mail p{max-width:30ch;font-size:clamp(18px, 1.46vw, 28px);line-height:1.42}
-:where(.home) .mail a.m{font-size:min(2.75vw, 7svh)}
+:where(.home) .mail a.m{font-size:min(2.75vw, calc(7*var(--sv,1svh)))}
 :where(.home) .mail .act{margin-top:24px}
 :where(.home) .parts{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.004;will-change:opacity}
 :where(.home) .parts a{position:absolute;left:0;top:0;display:block;will-change:transform;line-height:1.25;padding:8px 0;width:13.4vw;text-align:center}
@@ -141,7 +143,7 @@ header{color:var(--ink);transition:color .3s}
 :where(.home) .parts a:hover b,:where(.home) .parts a.at b{color:#b3270c}
 :where(.home) .parts.up a{pointer-events:auto}
 @media (min-width:820px) and (min-aspect-ratio:1001/1000) and (max-height:700px){
-  :where(.home) .hero{bottom:5svh}
+  :where(.home) .hero{bottom:calc(5*var(--sv,1svh))}
   :where(.home) .lead{font-size:17px;margin-top:2px}
   :where(.home) .aw.aw h2{font-size:44px}
   :where(.home) .aw ul{margin-top:14px}
@@ -151,7 +153,7 @@ header{color:var(--ink);transition:color .3s}
   :where(.home) .t.t p.hint{font-size:16px;margin-top:10px}
   :where(.home) .act a,:where(.home) .act button{padding:11px 16px}
   :where(.home) .hero{bottom:var(--low)}
-  :where(.home) #top{height:100svh}
+  :where(.home) #top{height:calc(100*var(--sv,1svh))}
   :where(.home) h1{font-size:25px}
   :where(.home) .lead{display:block;font-size:18px;margin-top:6px}
   :where(.home) .lead .act{margin-top:16px}
@@ -173,10 +175,10 @@ header{color:var(--ink);transition:color .3s}
   :where(.home) .aw span{font-size:16px}}
 :where(.page) section.dk{--ink:#f4f7ff;--soft:#d3ddfb;--onhot:#0a1638;--quiet:rgba(255,255,255,.15);--quiet2:rgba(255,255,255,.26);--line:rgba(255,255,255,.2);--dot:rgba(255,255,255,.34)}
 :where(.page) section{color:var(--ink)}
-:where(.page) section{height:145svh}
-:where(.page) section.end{height:118svh}
-:where(.page) section.long{height:215svh}
-:where(.page) section:first-child{height:125svh}
+:where(.page) section{height:calc(145*var(--sv,1svh))}
+:where(.page) section.end{height:calc(118*var(--sv,1svh))}
+:where(.page) section.long{height:calc(215*var(--sv,1svh))}
+:where(.page) section:first-child{height:calc(125*var(--sv,1svh))}
 :where(.page) .act{font-size:16px;gap:8px;flex-wrap:wrap}
 :where(.page) .act a,:where(.page) .act button{color:var(--ink)}
 :where(.page) .act a{background:var(--quiet)}
@@ -186,7 +188,7 @@ header{color:var(--ink);transition:color .3s}
 :where(.page) .act .go:hover{background:var(--hot);color:#fff}
 :where(.page) .dk .act .go:hover{color:#0a1638}
 :where(.page) .act button[aria-pressed=true]{background:#fff;color:#0a1638}
-:where(.page) .lead{position:absolute;left:var(--x);right:var(--x);bottom:7svh;display:grid;grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr);gap:0 6vw;align-items:end;margin:0;font-size:clamp(18px, 1.46vw, 28px);line-height:1.42}
+:where(.page) .lead{position:absolute;left:var(--x);right:var(--x);bottom:calc(7*var(--sv,1svh));display:grid;grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr);gap:0 6vw;align-items:end;margin:0;font-size:clamp(18px, 1.46vw, 28px);line-height:1.42}
 :where(.page) .lead p{max-width:38ch;text-wrap:pretty}
 :where(.page) .lead p.f{color:var(--soft);font-size:clamp(16px, 1.18vw, 22px);margin-top:8px;max-width:44ch}
 :where(.page) .lead .act{margin:0;justify-content:flex-end}
@@ -221,7 +223,7 @@ header{color:var(--ink);transition:color .3s}
   :where(.page) .t ul{margin-top:16px}
   :where(.page) .t li{font-size:19px;padding:10px 0}
   :where(.page) .act{margin-top:20px}
-  :where(.page) .lead{font-size:17px;bottom:5svh}}
+  :where(.page) .lead{font-size:17px;bottom:calc(5*var(--sv,1svh))}}
 @media (max-width:819px),(max-aspect-ratio:1/1){
   :where(.page) .t.t{left:var(--x);right:var(--x);width:auto;top:auto;bottom:var(--low);transform:none}
   :where(.page) .t.t p{font-size:17.5px;margin-top:10px;max-width:none}
@@ -239,7 +241,7 @@ header{color:var(--ink);transition:color .3s}
   :where(.page) .find{margin-top:14px}
   :where(.page) .find input{padding:11px 18px;width:100%}
   :where(.page) .find span{left:18px}
-  :where(.page) .nx{top:auto;bottom:13svh;transform:none;right:var(--x)}
+  :where(.page) .nx{top:auto;bottom:calc(13*var(--sv,1svh));transform:none;right:var(--x)}
   :where(.page) .nx b{font-size:15vw}}
 @media (max-width:819px) and (max-height:700px){
   :where(.page) .t.t h2{font-size:31px}
@@ -257,11 +259,11 @@ header{color:var(--ink);transition:color .3s}
    where the words of neither step are up. Steps with a list stay longer; they scroll inside before they let go. --low keeps the
    words clear of the question about analytics, which sits under them ---------- */
 @media (max-width:819px),(max-aspect-ratio:1/1){
-  :root{--low:max(8svh, 74px)}
-  :where(.home,.page) main>section:not(#top){height:100svh}
-  .page main>section:has(li){height:150svh}
-  .page main>section.long{height:120svh}
-  :where(.home,.page) main>section.end:last-child{height:100svh;height:100lvh}}
+  :root{--low:max(calc(8*var(--sv,1svh)), 74px)}
+  :where(.home,.page) main>section:not(#top){height:calc(100*var(--sv,1svh))}
+  .page main>section:has(li){height:calc(150*var(--sv,1svh))}
+  .page main>section.long{height:calc(120*var(--sv,1svh))}
+  :where(.home,.page) main>section.end:last-child{height:calc(100*var(--sv,1svh));height:100lvh}}
 @media (max-width:819px) and (pointer:coarse),(max-aspect-ratio:1/1) and (pointer:coarse){
   html:not(.plain){scroll-snap-type:y mandatory}
   html:not(.plain) .world:not(.aside) main>section{scroll-snap-align:start;scroll-snap-stop:always}
