@@ -14,16 +14,16 @@ export const calm = (st) => smooth((st.open - 0.35) / 1.2);
 // the scroll, followed like a weight on a spring: it eases in as well as out
 export function mover(el, tall) {
   const secs = [...el.querySelectorAll('main > section')], ins = secs.map((s) => s.querySelector('.in')), dots = [...el.querySelectorAll('.dots a')], n = secs.length;
-  const st = { p: 0, q: 0, v: 0, mx: 0, my: 0, dt: 0.016, t: 0, open: 0, hero: 0, fly: 0, tall }; let stops = secs.map(() => [0, 0]), pv = 0, a = 0, b = 0, at = -1;
-  const where = (y) => { for (let k = 0; k < n; k++) { const [s, e] = stops[k]; if (y <= e) { if (y >= s || !k) return [k, e > s ? clamp((y - s) / (e - s)) - 0.5 : 0]; const c = stops[k - 1][1]; return [k - 1 + (y - c) / (s - c), y - c < s - y ? 0.5 : -0.5]; } } return [n - 1, 0.5]; };
-  const words = () => { ins.forEach((e, k) => { const v = smooth(1 - (Math.abs(a - k) - 0.1) / 0.26); if (e.v !== v) { e.v = v; e.style.opacity = v; e.style.visibility = v < 0.01 ? 'hidden' : ''; } }); const k = Math.round(st.p); if (k !== at) { at = k; el.dataset.at = k; dots.forEach((d, i) => (i === k ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'))); } };
+  const st = { p: 0, q: 0, v: 0, mx: 0, my: 0, dt: 0.016, t: 0, open: 0, hero: 0, fly: 0, tall }; let stops = secs.map(() => [0, 0]), pv = 0, a = 0, b = 0, at = -1, seen = -1, rest = 0;
+  const where = (y) => { for (let k = 0; k < n; k++) { const [s, e] = stops[k]; if (y <= e) { if (y >= s || !k) return [k, e > s ? clamp((y - s) / (e - s)) - 0.5 : 0]; const c = stops[k - 1][1]; const f = (y - c) / (s - c), w = stops[k - 1]; return [k - 1 + f, f < 0.5 ? (w[1] > w[0] ? 0.5 : f) : e > s ? -0.5 : f - 1]; } } return [n - 1, 0.5]; };
+  const words = () => { ins.forEach((e, k) => { const v = st.tall ? +(Math.round(a) === k) /* css/site.css fades it */ : smooth(1 - (Math.abs(a - k) - 0.1) / 0.26); if (e.v !== v) { e.v = v; e.style.transitionDelay = st.tall && v ? '.07s' : ''; e.style.opacity = v; e.style.visibility = v < 0.01 ? 'hidden' : ''; } }); const k = Math.round(st.p); if (k !== at) { at = k; el.dataset.at = k; dots.forEach((d, i) => (i === k ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'))); } };
   return { st, secs, ins, dots, n, where, get stops() { return stops; },
     measure(vh, tall) { st.tall = tall; stops = secs.map((e) => [e.offsetTop, Math.max(e.offsetTop, e.offsetTop + e.offsetHeight - vh)]); },
     jump(y) { [a, b] = where(y); st.p = still ? Math.round(a) : a; st.q = b; pv = 0; words(); }, // be there already
     middle: (k) => (k ? (stops[k][0] + stops[k][1]) / 2 : 0),
-    step(dt, y, mx, my) { st.dt = dt; st.open += dt; if (!still) st.t += dt; if (y !== null) [a, b] = where(y); const k2 = still ? 1 : 1 - Math.exp(-dt * 6);
-      if (still) { st.p = Math.round(a); pv = 0; } else { const x = st.p - a, e = Math.exp(-8 * dt), j = (pv + 8 * x) * dt; st.p = clamp(a + (x + j) * e, 0, n - 1); pv = (pv - 8 * j) * e; if (Math.abs(st.p - a) < 2e-4 && Math.abs(pv) < 1e-3) { st.p = a; pv = 0; } }
+    step(dt, y, mx, my) { st.dt = dt; st.open += dt; if (!still) st.t += dt; if (y !== null) { [a, b] = where(y); rest = y === seen ? rest + dt : 0; seen = y; } st.home = st.tall && rest > 0.12 && Math.round(a) === 0; const go = st.tall && rest > 0.12 ? Math.round(a) : a; /* an upright page can stop anywhere: the 3D then goes on to the nearest step, the page itself stays */ const k2 = still ? 1 : 1 - Math.exp(-dt * 6);
+      if (still) { st.p = Math.round(a); pv = 0; } else { const x = st.p - go, e = Math.exp(-8 * dt), j = (pv + 8 * x) * dt; st.p = clamp(go + (x + j) * e, 0, n - 1); pv = (pv - 8 * j) * e; if (Math.abs(st.p - go) < 2e-4 && Math.abs(pv) < 1e-3) { st.p = go; pv = 0; } }
       st.q += (b - st.q) * k2; st.mx += (mx - st.mx) * k2; st.my += (my - st.my) * k2;
       for (const k of ['p', 'q', 'mx', 'my']) if (!Number.isFinite(st[k])) st[k] = 0; if (!Number.isFinite(pv)) pv = 0; // one bad number would otherwise turn every later picture black
-      words(); return st.p !== a || Math.abs(b - st.q) + Math.abs(mx - st.mx) + Math.abs(my - st.my) > 0.003 || st.open < 1.5; } };
+      words(); return st.p !== go || (st.tall && rest < 0.2) || Math.abs(b - st.q) + Math.abs(mx - st.mx) + Math.abs(my - st.my) > 0.003 || st.open < 1.5; } };
 }

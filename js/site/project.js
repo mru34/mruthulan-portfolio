@@ -4,7 +4,7 @@ import { mover, view, blend, VIA, calm } from './world.js';
 import * as T from './props.js';
 import * as B from './bits.js';
 import { BUILD } from './sets.js';
-import { PAGES, TITLE } from './words.js';
+import { PAGES, TITLE, HUES } from './words.js';
 
 export function project(S, KEY) {
 const D = PAGES[KEY], N = D.stops.length, root = document.documentElement, PI = Math.PI, H = PI / 2, el = S.words(KEY), g = new THREE.Group(), v = view(), wake = S.wake;
@@ -41,10 +41,10 @@ const TV = Math.tan((S.cam.fov * PI) / 360), fit = D.stops.map(() => ({})), KEYS
 const frames = () => {
   D.stops.forEach((s, k) => { const c = { ...s.cam, ...(st.tall ? s.tall : 0) }, b = boxes[k], bt = b.offsetTop - (b.offsetTop && getComputedStyle(b).transform !== 'none' ? b.offsetHeight / 2 : 0); let x0 = 0.035, x1 = 0.945, y0 = 0.1, y1 = 0.95; if (!k) { x1 = 0.965; if (st.tall && !c.at0) c.at = [0, (room4.height + (c.top || 0)) / 2, 0]; if (st.tall) { c.w = room4.width * 1.08; c.h = (room4.height + (c.top || 0)) * 1.04; } y1 = (bt - 24) / vh; } else if (st.tall) y1 = (bt - 12) / vh; else if (s.t === 'r') x1 = b.offsetLeft / vw - 0.03; else x0 = (s.next ? 0.52 : (b.offsetLeft + b.offsetWidth) / vw + 0.02); if (st.tall) { x0 = 0.02; x1 = 0.98; y0 = k ? Math.max(0.085, 62 / vh) : 0.085; /* clear of the menu, on a short phone too */ if (s.list) c.h *= 1.14; }
     const fw = Math.max(0.2, x1 - x0), fh = Math.max(0.18, y1 - y0); Object.assign(fit[k], { x: c.at[0], y: c.at[1], z: c.at[2], el: ((c.el ?? 8) * PI) / 180, yaw: c.yaw || 0, d: Math.max(c.w / (2 * TV * (vw / vh) * fw), c.h / (2 * TV * fh)), sx: x0 + x1 - 1, sy: 1 - y0 - y1, w: c.w, h: c.h }); }); };
-const SKY = { sky: ['#7fabf2', '#d4e4fe'], pale: ['#8fb6f5', '#e2edff'], violet: ['#8f9ff2', '#dfe2ff'], deep: ['#1b3da6', '#3f6ce4'] }, ROOM = D.stops.map((s) => SKY[s.room].map((c) => new THREE.Color(c))), C = {}, dim = D.stops.map((s) => (s.room === 'deep' ? 0.42 : 0));
+const HUE = HUES[D.hue], col = (l) => l.map((c) => new THREE.Color(c)), ROOM = D.stops.map((s) => col((s.next ? HUES[PAGES[s.next].hue] : HUE)[s.room])) /* the last step is already in the next project's colour */, VIAS = D.hue === 'blue' ? VIA : [col(HUE.deep)[1], col(HUE.sky)[0]], C = {}, dim = D.stops.map((s) => (s.room === 'deep' ? 0.42 : 0));
 const aim = () => { const i = Math.min(N - 2, Math.floor(st.p + 1e-4)), f = clamp(st.p - i), e = mix(smooth(f), soft(f), 0.4), a = fit[i], b = fit[i + 1], hop = Math.sin(f * PI); for (const k of KEYS) C[k] = k === 'd' ? Math.exp(mix(Math.log(a.d), Math.log(b.d), e)) : mix(a[k], b[k], e); C.d *= 1 + hop * 0.14; const el = clamp(C.el - st.my * 0.045 + st.q * 0.05, 0.05, H - 0.001), yaw = C.yaw + st.mx * (i || f ? 0.1 : 0.13) + (i || f ? st.q * 0.2 : 0);
   Object.assign(v, { x: C.x + g.position.x, y: C.y, z: C.z + g.position.z, d: C.d, el, yaw, sx: C.sx, sy: C.sy }); const c0 = ROOM[i], c1 = ROOM[i + 1], turn = (dim[i] > 0) !== (dim[i + 1] > 0), dk = mix(dim[i], dim[i + 1], e), sl = smooth((C.el - 0.45) / 0.5);
-  blend(v.edge, c0[0], c1[0], VIA[0], e, turn); blend(v.lit, c0[1], c1[1], VIA[1], e, turn); v.glow = mix(1, 0.55, clamp((C.el / PI) * 4.5)); v.sun = mix(1.6, 0.6, dk); v.env = mix(0.74, 0.4, dk); v.paper = mix(mix(0.8, 0.5, sl), 0.8, dk); v.floor = mix(0.26, 0.55, smooth(dk * 2)); v.dark = dk > 0.3; v.near = 0.25; v.f1 = 1.9; v.box = clamp(C.d * 0.6, 8, 26); v.oz = mix(10, -8, sl); v.mir = mix(st.tall ? 0.2 : 0.36, 0.16, smooth(C.el * 1.3)); };
+  blend(v.edge, c0[0], c1[0], VIAS[0], e, turn); blend(v.lit, c0[1], c1[1], VIAS[1], e, turn); v.glow = mix(1, 0.55, clamp((C.el / PI) * 4.5)); v.sun = mix(1.6, 0.6, dk); v.env = mix(0.74, 0.4, dk); v.paper = mix(mix(0.8, 0.5, sl), 0.8, dk); v.floor = mix(0.26, 0.55, smooth(dk * 2)); v.dark = dk > 0.3; v.near = 0.25; v.f1 = 1.9; v.box = clamp(C.d * 0.6, 8, 26); v.oz = mix(10, -8, sl); v.mir = mix(st.tall ? 0.2 : 0.36, 0.16, smooth(C.el * 1.3)); };
 
 
 const DO = {}, TAP = [], named = {}, lists = D.stops.map((s, k) => (s.list ? { k, li: [...secs[k].querySelectorAll('li')], on: -1, held: -1 } : null)).filter(Boolean);

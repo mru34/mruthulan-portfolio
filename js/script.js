@@ -7,7 +7,7 @@
   if ('serviceWorker' in navigator && (!local || /[?&]sw=on\b/.test(location.search))) {
     addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').then((reg) => reg.update()).catch(() => {}); }, { once: true });
   }
-  // which links are used, only for visitors who said yes to analytics (analytics.js makes window.gtag then)
+  // which links are used, only for visitors who have not turned analytics off (analytics.js makes window.gtag then)
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-event]');
     if (el && typeof window.gtag === 'function') window.gtag('event', el.dataset.event, el.dataset.project ? { project: el.dataset.project } : {});

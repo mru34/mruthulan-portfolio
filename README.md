@@ -4,7 +4,7 @@ Personal portfolio for Senthil Nathan Mruthulan at [mruthulan.com](https://mruth
 
 ## How it works
 
-Every page stands in one 3D studio that never closes. Behind the words there is one canvas; scrolling moves the camera from step to step, and opening a project is a camera trip to another part of the same room, not a new page load. The homepage has nine steps (the name, six projects, awards, contact); each project page and About have five to eight.
+Every page stands in one 3D studio that never closes. Behind the words there is one canvas; scrolling moves the camera from step to step, and opening a project is a camera trip to another part of the same room, not a new page load. The homepage has eight steps (the name, the four main projects, KnowCad and Boss Breaker together, awards, contact); each project page has five or six, the last one leading to the next project, and About has five. Every project has its own colour (`HUES` in `js/site/words.js`), used on its page and at its stop on the homepage.
 
 - `js/site/words.js`: what every page says, its markup, its titles, and where the camera stands at each step.
 - `js/site/app.js`: the shell. One renderer, one loop that stops when nothing moves, the trips between pages, addresses, back and forward. Every page is still a real file at its own address.
@@ -14,7 +14,7 @@ Every page stands in one 3D studio that never closes. Behind the words there is 
 
 The words are on screen first, usually within half a second, and can be scrolled at once; the 3D joins them when it is ready.
 
-The homepage opens with the name as real 3D letters, nothing in front of them, and one thing per project in a row underneath (`BIG`, `ROW` and `spell` in `home.js`; the same sums are in `.still` in `site.css`). On an upright screen one swipe goes one step (`scroll-snap` in `site.css`), big pictures load at half size (`js/pics.js`) and the floor has no reflection: together a quarter of the graphics memory.
+The homepage opens with the name as real 3D letters, nothing in front of them, and one thing per project in a row underneath (`BIG`, `ROW` and `spell` in `home.js`; the same sums are in `.still` in `site.css`). On an upright screen scrolling is free: the words stay in place and change halfway between two steps (`.pin` in `site.css`), and the 3D settles on the nearest step when the page stops (`world.js`), big pictures load at half size (`js/pics.js`) and the floor has no reflection: together a quarter of the graphics memory.
 
 **Without the 3D** (no JavaScript, no graphics chip, data saver, or a file that never came) the same HTML is a normal page: the words one under another, with pictures. Add `?plain` to an address to see it. With reduced motion on, nothing glides.
 
@@ -80,7 +80,7 @@ The custom domain is `mruthulan.com` (set in the Pages settings; the `CNAME` fil
 
 ## Analytics
 
-The Google Analytics 4 measurement ID is configured in `js/analytics.js`. The question appears as a slim bar once a visitor scrolls into the page, and the tag loads only after they choose **Yes**; the choice is stored in that browser and can be changed on the privacy page. After consent the site sends `case_open` (with the project), `resume_click`, `evidence_open`, `code_open`, `contact_open_mail_app`, `contact_open_linkedin` and `contact_open_github`. No names, email addresses or free text are sent.
+The Google Analytics 4 measurement ID is configured in `js/analytics.js`. It runs for every visitor on the published site, without asking; it can be turned off on the privacy page, and a **No** from when the site still asked is kept. The tag is fetched after the page has loaded, when the browser is idle. The site sends `case_open` (with the project), `resume_click`, `evidence_open`, `code_open`, `contact_open_mail_app`, `contact_open_linkedin` and `contact_open_github`. No names, email addresses or free text are sent.
 
 ## Link previews
 
