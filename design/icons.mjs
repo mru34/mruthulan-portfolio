@@ -5,13 +5,14 @@ import puppeteer from 'puppeteer-core';
 const svg = readFileSync('assets/favicon.svg', 'utf8');
 const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
 const p = await b.newPage();
+await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);   // these two cannot switch: the black one, with its white edge
 const png = async (art, size) => {
   await p.setViewport({ width: size, height: size });
   await p.setContent(`<style>body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${art}`);
   return Buffer.from(await p.screenshot({ omitBackground: true }));
 };
 // phones paint a see-through icon black, so theirs gets a white square and some room around the letter
-writeFileSync('assets/apple-touch-icon.png', await png(svg.replace('viewBox="0 0 64 64"', 'viewBox="-24 -24 112 112" style="background:#fff"'), 180));
+writeFileSync('assets/apple-touch-icon.png', await png(svg.replace('viewBox="0 0 64 64"', 'viewBox="-24 -22 112 112" style="background:#fff"'), 180));
 const sizes = [16, 32, 48], pics = [];
 for (const s of sizes) pics.push(await png(svg, s));
 await b.close();

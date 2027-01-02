@@ -1,3 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mruthulan">
-  <path d="M4 60V4H18L32 46 46 4H60V60H51V14L37 60H27L13 14V60Z" fill="#3d6bf0"/>
+  <!-- black on light tabs, white on dark ones; the edge blends into the tab, and keeps the letter readable where the browser and the tab disagree -->
+  <style>path{fill:#111318;stroke:#fff;stroke-width:6;stroke-linejoin:round;paint-order:stroke}@media (prefers-color-scheme:dark){path{fill:#fff;stroke:#3c4043}}</style>
+  <path d="M4 52V16.7H12.5V25H12.7V52ZM27.6 52V29.2Q27.6 26.1 26.1 24.6Q24.6 23.2 21.7 23.2Q19.2 23.2 17.2 24.3Q15.1 25.5 13.9 27.6Q12.7 29.8 12.7 32.6L11.8 24.5Q13.6 20.6 16.9 18.3Q20.3 16 24.8 16Q30.2 16 33.3 19.1Q36.4 22.2 36.4 27V52ZM51.3 52V29.2Q51.3 26.1 49.7 24.6Q48.2 23.2 45.4 23.2Q42.9 23.2 40.8 24.3Q38.7 25.5 37.5 27.6Q36.4 29.8 36.4 32.6L34.8 24.5Q36.6 20.6 40.1 18.3Q43.6 16 48.2 16Q53.8 16 56.9 19.2Q60 22.3 60 27.5V52Z"/>
 </svg>
