@@ -161,7 +161,7 @@ CAN_3D = ("(()=>{const c=navigator.connection,d=navigator.deviceMemory;if('WebGL
 FONTS = ('instrument-sans-latin',)
 # The words show as soon as their font is there (or after 0.9 s without it), before any script file has arrived. A page that is
 # come back to is put where it was left.
-SHOW = ("<script>{const h=document.documentElement,still=document.querySelector('.still'),words=document.querySelector('.hero,section .box'),at=()=>still?.style.setProperty('--ht',words.offsetTop+'px');"
+SHOW = ("<script>{const h=document.documentElement,still=document.querySelector('.still'),words=document.querySelector('.hero,section .box'),at=()=>[still,document.querySelector('.parts')].forEach(e=>e?.style.setProperty('--ht',words.offsetTop+'px'));"
         "if(!h.classList.contains('plain')){try{history.scrollRestoration='manual';const y=history.state&&(JSON.parse(sessionStorage.getItem('ys'))||{})[history.state.id];if(y)scrollTo(0,y);if(y||location.hash)still?.remove()}catch{}"
         "Promise.race([Promise.all([400,500,600].map(w=>document.fonts.load(w+' 20px \"Instrument Sans\"'))),new Promise(r=>setTimeout(r,900))]).catch(()=>{}).then(()=>{at();addEventListener('resize',at);h.classList.add('on')})}}</script>")
 
@@ -240,7 +240,7 @@ def header(prefix='', project=None):
 
 CUE = 'https://cueslides.com/'
 NAME = 'Mruthulan Senthil Nathan'
-UPDATED = '2026-12-27'   # for the sitemap: change it when the words on the pages change, not for a small fix
+UPDATED = '2027-01-02'
 CUE_LINE = ('Cue Slides (cueslides.com), or Cue for short, is an AI presentation maker. Give it a prompt, a document '
             'or an old deck and it designs a slide deck that moves like film, then follows your voice as you present.')
 
@@ -333,7 +333,7 @@ def build_project(p):
     else:
         ld = {'@context': 'https://schema.org', '@type': 'CreativeWork', 'name': p['name'], 'description': p['og'], 'url': url,
               'author': {'@type': 'Person', '@id': f'{SITE}/#me', 'name': 'Mruthulan Senthil Nathan', 'url': f'{SITE}/'}}
-    return stage_page(key, head(markup()[key]['title'], p['desc'], f'{key}.html', og_desc=p['og'], ld=ld, live=key), project=p['id'])
+    return stage_page(key, head(markup()[key]['title'], p['desc'], f'{key}.html', og_desc=p['og'], ld=ld, live=key), project='more' if p['id'] in ('knowcad', 'boss') else p['id'])
 
 
 def build_about():
@@ -343,22 +343,22 @@ def build_about():
 
 
 def build_privacy():
-    return f"""{head('Privacy & analytics — Mruthulan', 'How analytics works on Mruthulan’s portfolio and how to change your choice.', 'privacy.html')}
+    return f"""{head('Privacy & analytics — Mruthulan', 'What Google Analytics measures on Mruthulan’s portfolio, and how to turn it off.', 'privacy.html')}
 <body>
 {header()}
 <main id="main">
     <div class="text">
-      <h1>A simple choice about analytics.</h1>
-      <p>This portfolio loads Google Analytics 4 only when you answer “Yes” to the analytics question. It helps me understand which work people read and how they find the site.</p>
+      <h1>What this site measures.</h1>
+      <p>This site uses Google Analytics to count visits. It runs by default, and you can turn it off below.</p>
       <section>
-        <h2>What is measured</h2>
+        <h2>What it collects</h2>
         <p>Google Analytics may collect page views, approximate location, referral source, browser and device information, and interactions such as outbound clicks, which project you open, and whether you used the contact options. Nothing you type is sent. It uses cookies or similar browser identifiers. I use aggregate reports to improve the site, and I do not ask you to create an account here.</p>
       </section>
       <section>
         <h2>Your choice</h2>
-        <p>The analytics script does not load until you opt in. Your choice is saved in this browser so you are not asked on every page. If you decline, the site still works normally. You can change your choice at any time.</p>
-        <p id="analytics-status" aria-live="polite">Checking your choice…</p>
-        <div class="act"><button id="analytics-change" type="button">Change analytics choice</button></div>
+        <p>Your choice is saved in this browser. The site works the same either way. If you said no when the site used to ask, it’s still off.</p>
+        <p id="analytics-status" aria-live="polite">Analytics is on for this browser.</p>
+        <div class="act"><button id="analytics-change" type="button">Turn analytics off</button></div>
       </section>
       <section>
         <h2>Fonts</h2>
@@ -366,7 +366,7 @@ def build_privacy():
       </section>
       <section>
         <h2>More information</h2>
-        <p>Analytics data is processed by Google. Read <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s privacy policy</a> for details. For questions about this site, email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+        <p>Google processes the data. Read <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s privacy policy</a> for details. For questions about this site, email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
       </section>
     </div>
 </main>

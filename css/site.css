@@ -10,8 +10,9 @@ header{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;justify-conten
 header nav{display:flex;gap:30px}
 header a:hover{color:var(--hot)}
 main{position:relative;z-index:1}
-section{height:calc(150*var(--sv,1svh))}
+section{height:calc(135*var(--sv,1svh))}
 section.end{height:calc(112*var(--sv,1svh))}
+.pin{display:contents}
 .in{position:sticky;top:0;height:calc(100*var(--sv,1svh));padding:0 var(--x)}
 .act{display:flex;gap:10px;margin-top:30px;font-size:17px;font-weight:500}
 .act a{color:var(--bg)}
@@ -69,7 +70,7 @@ section.end{height:calc(112*var(--sv,1svh))}
 @font-face{font-family:"Instrument Sans";font-weight:400 600;font-display:swap;src:url(../assets/fonts/instrument-sans-latin.woff2) format("woff2")}
 @font-face{font-family:"Albert Sans";font-weight:400 700;font-display:swap;src:url(../assets/fonts/albert-sans-latin.woff2) format("woff2")}
 @font-face{font-family:"Space Grotesk";font-weight:400;font-display:swap;src:url(../assets/fonts/space-grotesk-latin.woff2) format("woff2")}
-:root{--font:"Instrument Sans",Arial,sans-serif;--ink:#0a1638;--soft:#33477c;--bg:#a9c6f7;--hot:#ff4d2e;--dim:#5a70a6;--quiet:rgba(255,255,255,.72);--quiet2:#fff;--line:rgba(10,22,56,.18);--dot:rgba(10,22,56,.28);--r:99px}
+:root{--font:"Instrument Sans",Arial,sans-serif;--ink:#0a1638;--soft:#33477c;--bg:#a9c6f7;--hot:#ff4d2e;--quiet:rgba(255,255,255,.72);--quiet2:#fff;--line:rgba(10,22,56,.18);--dot:rgba(10,22,56,.28);--r:99px}
 html{background:#a9c6f7}
 /* white words keep a dark ground under them even if the 3D is not there for a moment */
 html.dark{background:#1b3da6}
@@ -82,7 +83,7 @@ header{color:var(--ink);transition:color .3s}
    page with its name standing in the room (.titled), js/site/project.js (frames). x, y and w say where the picture goes, in those
    units, from the point the camera looks at (--cx, --cy); --ht is where the words begin.
    It is as tall as the page's first step, and stays on the screen as long as the words of that step do. */
-.still{position:absolute;top:0;left:0;right:0;height:calc(220*var(--sv,1svh));opacity:0;transition:opacity .3s}
+.still{position:absolute;top:0;left:0;right:0;height:calc(180*var(--sv,1svh));opacity:0;transition:opacity .3s}
 .titled.still{height:calc(125*var(--sv,1svh))}
 .still picture{display:block;position:sticky;top:0;height:calc(100*var(--sv,1svh));container-type:size;overflow-x:clip}
 .still picture::before{content:"";position:absolute;inset:0;background:var(--skyw) 0 0/100% 100% no-repeat}
@@ -111,7 +112,7 @@ header{color:var(--ink);transition:color .3s}
 :where(.home) #signalbridge,:where(.home) #awards{--ink:#f4f7ff;--soft:#aebde8;--onhot:#0a1638;--quiet:rgba(255,255,255,.15);--quiet2:rgba(255,255,255,.26);--line:rgba(255,255,255,.2);--dot:rgba(255,255,255,.34)}
 :where(.home) #signalbridge,:where(.home) #awards{color:var(--ink)}
 :where(.home) h2,:where(.home) .mail a.m{font-weight:500;letter-spacing:-.05em;line-height:.98}
-:where(.home) #top{height:calc(220*var(--sv,1svh))}
+:where(.home) #top{height:calc(180*var(--sv,1svh))}
 :where(.home) h1{font-weight:600;font-size:clamp(21px, 1.75vw, 32px);letter-spacing:-.03em;line-height:1.2}
 @media (min-width:820px) and (min-aspect-ratio:1001/1000){
   :where(.home) .t:not(.aw){width:min(33vw, 640px)}}
@@ -129,19 +130,18 @@ header{color:var(--ink);transition:color .3s}
 :where(.home) main{touch-action:pan-y pinch-zoom}
 :where(.home) .t p.hint{color:var(--soft);font-size:clamp(16px, 1.05vw, 19px);margin-top:18px;transition:opacity .5s}
 :where(.home) .t p.hint.used{opacity:0}
-:where(.home) .aw li b{transition:opacity .3s}
-:where(.home) .aw li:not(.on) b{opacity:.6}
+:where(.home) #awards li.on{box-shadow:inset 0 2px var(--hot)}
+:where(.home) .aw .row{grid-column:1/-1;max-width:40ch}
 :where(.home) .mail{top:auto;bottom:calc(11*var(--sv,1svh));right:auto}
 :where(.home) .mail p{max-width:30ch;font-size:clamp(18px, 1.46vw, 28px);line-height:1.42}
 :where(.home) .mail a.m{font-size:min(2.75vw, calc(7*var(--sv,1svh)))}
 :where(.home) .mail .act{margin-top:24px}
-:where(.home) .parts{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.004;will-change:opacity}
-:where(.home) .parts a{position:absolute;left:0;top:0;display:block;will-change:transform;line-height:1.25;padding:8px 0;width:13.4vw;text-align:center}
+:where(.home) .parts{--u:min(calc(100vw/28.4),calc((var(--ht,78vh) - 92px)/9.9));position:fixed;inset:0;z-index:2;pointer-events:none;will-change:opacity}
+:where(.home) .parts a{position:absolute;left:calc(50% + var(--i)*3.95*var(--u));top:calc((var(--ht,78vh) + 76px)/2 + 4.35*var(--u));transform:translateX(-50%);display:block;will-change:transform;line-height:1.25;padding:8px 0;width:13.4vw;text-align:center;pointer-events:auto}
 :where(.home) .parts b{display:block;font-weight:600;font-size:clamp(16px, 1.4vw, 26px);letter-spacing:-.025em}
-:where(.home) .parts span{display:block;color:var(--soft);font-size:clamp(16px, 1.05vw, 19px)}
+:where(.home) .parts span{display:block;opacity:var(--say,0);color:var(--soft);font-size:clamp(16px, 1.05vw, 19px)}
 @media (max-width:1180px){:where(.home) .parts span{display:none}}
 :where(.home) .parts a:hover b,:where(.home) .parts a.at b{color:#b3270c}
-:where(.home) .parts.up a{pointer-events:auto}
 @media (min-width:820px) and (min-aspect-ratio:1001/1000) and (max-height:700px){
   :where(.home) .hero{bottom:calc(5*var(--sv,1svh))}
   :where(.home) .lead{font-size:17px;margin-top:2px}
@@ -190,6 +190,8 @@ header{color:var(--ink);transition:color .3s}
 :where(.page) .act button[aria-pressed=true]{background:#fff;color:#0a1638}
 :where(.page) .lead{position:absolute;left:var(--x);right:var(--x);bottom:calc(7*var(--sv,1svh));display:grid;grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr);gap:0 6vw;align-items:end;margin:0;font-size:clamp(18px, 1.46vw, 28px);line-height:1.42}
 :where(.page) .lead p{max-width:38ch;text-wrap:pretty}
+:where(.page) .lead p.big{margin-top:14px}
+.big b{display:block;font-weight:600;font-size:clamp(28px,2.7vw,50px);letter-spacing:-.045em;line-height:1.1}.big span{display:block;margin-top:2px;font-size:clamp(16px,1.18vw,22px);line-height:1.4;max-width:44ch}
 :where(.page) .lead p.f{color:var(--soft);font-size:clamp(16px, 1.18vw, 22px);margin-top:8px;max-width:44ch}
 :where(.page) .lead .act{margin:0;justify-content:flex-end}
 :where(.page) .lead a.who,:where(.page) .t p a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
@@ -205,8 +207,8 @@ header{color:var(--ink);transition:color .3s}
 :where(.page) .t .hint{color:var(--soft);font-size:clamp(16px, 1.05vw, 19px);margin-top:16px;transition:opacity .5s}
 :where(.page) .t .hint.used{opacity:0}
 :where(.page) .t ul{list-style:none;padding:0;margin-top:30px}
-:where(.page) .t li{font-size:clamp(20px, 1.62vw, 30px);line-height:1.28;letter-spacing:-.018em;padding:15px 0;border-top:1px solid var(--line);color:var(--dim);transition:color .25s;cursor:default;text-wrap:balance}
-:where(.page) .t li.on{color:var(--ink)}
+:where(.page) .t li{font-size:clamp(20px, 1.62vw, 30px);line-height:1.28;letter-spacing:-.018em;padding:15px 0;border-top:1px solid var(--line);color:var(--ink);transition:box-shadow .25s;cursor:default;text-wrap:balance}
+:where(.page) .t li.on{box-shadow:inset 0 2px var(--hot)}
 :where(.page) .t li:last-child{border-bottom:1px solid var(--line)}
 :where(.page) .t blockquote{font-weight:500;font-size:clamp(26px, 2.5vw, 46px);line-height:1.16;letter-spacing:-.03em;text-wrap:pretty}
 :where(.page) .find{position:relative;margin-top:28px}
@@ -255,19 +257,20 @@ header{color:var(--ink);transition:color .3s}
   :where(.page) .act{gap:6px}
   :where(.page) .act a,:where(.page) .act button{padding:10px 13px;font-size:16px}}
 
-/* ---------- on an upright screen a step is one screen tall, and one swipe goes one step: a thumb can never come to rest halfway,
-   where the words of neither step are up. Steps with a list stay longer; they scroll inside before they let go. --low keeps the
-   words clear of the question about analytics, which sits under them ---------- */
+/* ---------- on an upright screen a step is one screen tall and nothing holds the scroll: it goes as far as the thumb sends it. So that
+   there are words wherever it stops, they stay in place (.pin reaches half a screen past its step on both sides) and change halfway
+   between two steps; the 3D goes on to the nearest step by itself (js/site/world.js). --low: how far the words stay from the bottom ---------- */
 @media (max-width:819px),(max-aspect-ratio:1/1){
-  :root{--low:max(calc(8*var(--sv,1svh)), 74px)}
+  :root{--low:max(calc(7*var(--sv,1svh)), 32px)}
   :where(.home,.page) main>section:not(#top){height:calc(100*var(--sv,1svh))}
   .page main>section:has(li){height:calc(150*var(--sv,1svh))}
   .page main>section.long{height:calc(120*var(--sv,1svh))}
   :where(.home,.page) main>section.end:last-child{height:calc(100*var(--sv,1svh));height:100lvh}}
-@media (max-width:819px) and (pointer:coarse),(max-aspect-ratio:1/1) and (pointer:coarse){
-  html:not(.plain){scroll-snap-type:y mandatory}
-  html:not(.plain) .world:not(.aside) main>section{scroll-snap-align:start;scroll-snap-stop:always}
-  html.going{scroll-snap-type:none}}
+@media (max-width:819px),(max-aspect-ratio:1/1){
+  html.ready:not(.plain) main>section{position:relative;pointer-events:none} /* the next step's empty box must not lie over the words that are up */
+  html.ready:not(.plain) .pin{display:block;position:absolute;inset:calc(-50*var(--sv,1svh)) 0;pointer-events:none}
+  html.ready:not(.plain) main>section:last-child .pin{bottom:0}
+  html.ready:not(.plain) .in{pointer-events:auto;transition:opacity .14s,visibility .14s}}
 
 /* ---------- around every page ---------- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -282,18 +285,12 @@ header>div{display:flex;align-items:center;gap:22px}header a{padding:12px 0;marg
 .page h1{position:absolute;left:var(--x);right:var(--x);top:44%;transform:translateY(-50%);text-align:center;font-weight:500;font-size:min(13vw,190px);letter-spacing:-.05em;line-height:.95;opacity:0;pointer-events:none;animation:late .2s 2.5s forwards}.ready .page h1{animation:none}
 @keyframes late{to{opacity:1}}
 /* and the steps whose words are white bring their own dark ground until the room is there */
-html:not(.ready) section.dk{background:linear-gradient(#1b3da6,#3f6ce4)}html:not(.ready) .home #signalbridge{background:linear-gradient(#070d26,#1c3488)}html:not(.ready) .home #awards{background:linear-gradient(#0a1552,#365bd2)}
+html:not(.ready) section.dk{background:linear-gradient(var(--d0),var(--d1))}html:not(.ready) .home #signalbridge{background:linear-gradient(#070d26,#1c3488)}html:not(.ready) .home #awards{background:linear-gradient(#0a1552,#365bd2)}
 html:not(.ready):not(.plain) body{background:linear-gradient(#8db5f5,#cfe0fd) fixed}
 @media (max-width:819px),(max-aspect-ratio:1/1){html:not(.at-home) .me{display:none}}
 
 /* js/site/app.js paints everything once while loading */
 .warm{position:fixed;inset:0;z-index:9;overflow:hidden;opacity:.004;will-change:opacity;pointer-events:none}.warm>div{position:absolute;inset:0}.warm .back{display:flex!important}.warm .t,.warm .nx,.warm .mail,.warm .lead{top:10%;left:5%;transform:none;opacity:1;visibility:visible}
-
-/* ---------- the question about analytics (js/analytics.js) ---------- */
-.analytics-banner{position:fixed;height:auto;z-index:5;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px 18px;width:max-content;max-width:calc(100vw - 24px);padding:6px 6px 6px 20px;border-radius:99px;background:#fff;color:#0a1638;font-size:16px;line-height:1.3;border:1px solid #c9dafc}
-.analytics-banner a{margin-left:6px;text-decoration:underline;text-underline-offset:3px}.analytics-banner-actions{display:flex;gap:4px}.analytics-banner button{min-width:58px;min-height:44px;padding:0 16px;border:0;border-radius:99px;background:#e3ecfe;color:inherit;font-weight:500;cursor:pointer}.analytics-banner button:hover{background:#c9dafc}
-@media(max-width:1180px){.analytics-banner{top:66px}}@media (max-width:819px),(max-aspect-ratio:1/1){.analytics-banner{top:auto;bottom:10px;padding:4px 4px 4px 16px;font-size:16px;line-height:1.2;gap:8px 12px}.analytics-banner a{display:inline-block;margin:0}}
-.text-page .analytics-banner{top:auto;bottom:18px}
 
 /* ---------- a recording of a live app, over the page (js/site/film.js) ---------- */
 .cinema{position:fixed;inset:0;margin:auto;width:min(1100px,94vw);max-width:none;max-height:none;padding:0;border:0;background:none;overflow:visible}.cinema::backdrop{background:rgba(6,14,42,.78)}
@@ -307,16 +304,16 @@ html:not(.ready):not(.plain) body{background:linear-gradient(#8db5f5,#cfe0fd) fi
 /* ---------- without the 3D (no scripts, an old phone, data saver, or ?plain): the same words as an ordinary page, with pictures ---------- */
 .flat{display:none}
 .plain{background:#dbe7fe}
-.plain #stage,.plain .dots,.plain .hint,.plain .say,.plain .find,.plain .world .act button{display:none}
+.plain #stage,.plain .parts,.plain .dots,.plain .hint,.plain .say,.plain .find,.plain .world .act button{display:none}
 .plain header{position:static}.plain .world{opacity:1}
 .plain .world section,.plain .world #top{height:auto;min-height:0;color:var(--ink)}
 .plain .world .in{position:static;height:auto;max-width:1240px;margin:0 auto;padding-top:min(9vh,90px);padding-bottom:min(9vh,90px);display:flex;flex-wrap:wrap;align-items:center;gap:30px 6vw}
 .plain .world :is(.t,.hero,.lead,.mail,.nx){position:static;transform:none;width:auto;display:block;flex:1 1 380px;min-width:0}
 .plain .world .hero .lead{margin-top:20px}.plain .world .lead .act{justify-content:flex-start;margin-top:24px}
-.plain .t li{color:var(--ink)}.plain .world h1{position:static;transform:none;opacity:1;animation:none;flex:1 1 100%;text-align:left;font-size:clamp(46px,9vw,128px)}
+.plain .world h1{position:static;transform:none;opacity:1;animation:none;flex:1 1 100%;text-align:left;font-size:clamp(46px,9vw,128px)}
 .plain .flat{display:block;flex:1 1 420px;min-width:0;max-width:100%;width:100%;max-height:70vh;height:auto;object-fit:cover;border-radius:14px}.plain .about .flat{max-width:360px}
 @media (min-width:820px) and (min-aspect-ratio:1001/1000){.plain .flat{width:44%;max-width:560px}}
 
 /* a browser window that may not move things about */
 @media(prefers-reduced-motion:reduce){.world,#stage,header{transition-duration:.01s}}
-@media print{#stage,.dots,header nav,.analytics-banner{display:none}}
+@media print{#stage,.dots,header nav{display:none}}

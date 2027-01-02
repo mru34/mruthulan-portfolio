@@ -1,84 +1,24 @@
-// Load analytics only after the visitor has opted in.
+// Google Analytics runs for every visitor, without asking. It can be turned off on the privacy page, and somebody who
+// said no when the site still asked stays off. It is fetched once the page is up and the browser has nothing to do, so it
+// never holds up the opening or a scroll; what happens before that waits in dataLayer. Only the published site counts.
 (() => {
-  const measurementId = 'G-FSK2WF40K9';
-  const storageKey = 'mruthulan-analytics-choice';
-
-  function choice() {
-    try { return localStorage.getItem(storageKey); } catch { return null; }
-  }
-
-  function saveChoice(value) {
-    try { localStorage.setItem(storageKey, value); } catch { /* Storage may be unavailable. */ }
-    updateStatus(value);
-  }
-
-  function updateStatus(value) {
-    const status = document.querySelector('#analytics-status');
-    if (status) status.textContent = value === 'allow' ? 'Analytics is on for this browser.' : value === 'deny' ? 'Analytics is off for this browser.' : 'No choice saved yet.';
-  }
-
-  function loadAnalytics() {
-    if (document.querySelector('script[data-portfolio-analytics]')) return;
+  const measurementId = 'G-FSK2WF40K9', storageKey = 'mruthulan-analytics-choice', button = document.querySelector('#analytics-change'), status = document.querySelector('#analytics-status');
+  const allowed = () => { try { return localStorage.getItem(storageKey) !== 'deny'; } catch { return true; } }, counts = /(^|\.)mruthulan\.com$/.test(location.hostname);
+  const show = () => { if (!button) return; status.textContent = allowed() ? 'Analytics is on for this browser.' : 'Analytics is off for this browser.'; button.textContent = allowed() ? 'Turn analytics off' : 'Turn analytics on'; };
+  const load = () => {
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
-    window.gtag('config', measurementId, {
-      allow_google_signals: false,
-      allow_ad_personalization_signals: false
-    });
-    const script = document.createElement('script');
-    script.async = true;
-    script.dataset.portfolioAnalytics = 'true';
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
-    document.head.appendChild(script);
-  }
-
-  function showChoice() {
-    if (document.querySelector('.analytics-banner')) return;
-    const banner = document.createElement('section');
-    banner.className = 'analytics-banner';
-    banner.setAttribute('aria-label', 'Analytics choice');
-    // Two equal buttons: the choice is the visitor's, so neither is dressed up as the answer.
-    banner.innerHTML = '<p>Allow Google Analytics? <a href="privacy.html">What it collects</a></p><div class="analytics-banner-actions"><button type="button" class="analytics-allow">Yes</button><button type="button" class="analytics-deny">No</button></div>';
-    document.body.appendChild(banner);
-    const dismiss = () => {
-      banner.remove();
-      document.documentElement.classList.remove('asks');
-    };
-    banner.querySelector('.analytics-allow').addEventListener('click', () => {
-      saveChoice('allow');
-      dismiss();
-      loadAnalytics();
-    });
-    banner.querySelector('.analytics-deny').addEventListener('click', () => {
-      saveChoice('deny');
-      dismiss();
-      if (document.querySelector('script[data-portfolio-analytics]')) window.location.reload();
-    });
-  }
-
-  /* The first screen is the introduction, so the question waits until the visitor
-     scrolls into the page (on the privacy page it is the point, so it shows at once).
-     Nothing is loaded until they answer yes. */
-  function askWhenReady() {
-    document.documentElement.classList.add('asks');   // on a phone the words leave room for the question from the start
-    if (document.querySelector('#analytics-change')) { showChoice(); return; }
-    const onScroll = () => {
-      if (window.scrollY < 240) return;
-      window.removeEventListener('scroll', onScroll);
-      showChoice();
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-  }
-
-  const currentChoice = choice();
-  updateStatus(currentChoice);
-  if (currentChoice === 'allow') loadAnalytics();
-  else if (currentChoice !== 'deny') askWhenReady();
-
-  document.querySelector('#analytics-change')?.addEventListener('click', () => {
-    try { localStorage.removeItem(storageKey); } catch { /* Storage may be unavailable. */ }
-    updateStatus(null);
-    showChoice();
+    window.gtag('config', measurementId, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    const fetchIt = () => { const script = document.createElement('script'); script.async = true; script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`; document.head.append(script); };
+    const whenIdle = () => (window.requestIdleCallback ? requestIdleCallback(fetchIt, { timeout: 3000 }) : setTimeout(fetchIt, 1200));
+    if (document.readyState === 'complete') whenIdle(); else addEventListener('load', whenIdle, { once: true });
+  };
+  show();
+  if (allowed() && counts) load();
+  button?.addEventListener('click', () => {
+    const on = !allowed();
+    try { localStorage.setItem(storageKey, on ? 'allow' : 'deny'); } catch { /* Storage may be unavailable. */ }
+    location.reload(); // what is already running stops with the page
   });
 })();

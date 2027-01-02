@@ -119,7 +119,7 @@ def test_words_that_do_not_belong():
         assert 'loomy' not in m.lower(), name
         assert not re.search(r'\+65|\b[89]\d{3} ?\d{4}\b', text_of(m)), f'{name}: a phone number'
     assert 'loomy' not in bs.build_sitemap()
-    assert 'private' not in text_of(re.search(r'<section id="knowcad".*?</section>', LIVE['index.html'], re.S).group(0)).lower()
+    assert 'private' not in text_of(re.search(r'<section id="more".*?</section>', LIVE['index.html'], re.S).group(0)).lower()
 
 
 def test_the_owner_is_quoted_exactly():
