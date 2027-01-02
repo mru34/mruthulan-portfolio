@@ -14,7 +14,7 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ASSETS = ['css/site.css', 'js/script.js', 'js/analytics.js', 'assets/favicon.svg']   # the tab icon too: browsers keep it long
+ASSETS = ['css/site.css', 'js/script.js', 'js/analytics.js', 'assets/favicon.svg', 'favicon.ico', 'assets/apple-touch-icon.png']   # the icons too: browsers keep it long
 
 
 def stamps():

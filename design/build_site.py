@@ -220,7 +220,9 @@ def head(title, desc, path, og_title=None, og_desc=None, ld=None, noindex=False,
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="{image}">
   <title>{e(title)}</title>
-  <link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">{fonts}
+  <link rel="icon" href="{prefix}favicon.ico" sizes="32x32">
+  <link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{prefix}assets/apple-touch-icon.png">{fonts}
   {style}{mods}
   <script src="{prefix}js/script.js" defer></script>
   <script src="{prefix}js/analytics.js" defer></script>{ld_html}

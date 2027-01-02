@@ -1,4 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mruthulan">
-  <rect width="64" height="64" rx="14" fill="#0C0C0D"/>
-  <path d="M11 49V15h10.5L32 31.5 42.5 15H53v34h-9V30.5L35.2 44h-6.4L20 30.5V49z" fill="#E8B64C"/>
+  <path d="M4 60V4H18L32 46 46 4H60V60H51V14L37 60H27L13 14V60Z" fill="#3d6bf0"/>
 </svg>
